@@ -291,39 +291,96 @@ describe('converter', () => {
     });
   });
 
-  describe('processEmlxs with stderr not a terminal', () => {
-    // stderr redirected to a file or a pipe has no `clearLine` and `cursorTo`
-    const stubbed = { isTTY: false, clearLine: undefined, cursorTo: undefined, write: undefined } as const;
-    let saved: [string, PropertyDescriptor | undefined][];
-    let written: string;
+  describe('processEmlxs with a progress reporter and a logger', () => {
+    const inputDir = path.join(import.meta.dirname, '__testdata/input');
     let outputDir: string;
 
     beforeEach(() => {
-      written = '';
       outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'partial-emlx-converter-'));
-      saved = Object.keys(stubbed).map(key => [key, Object.getOwnPropertyDescriptor(process.stderr, key)]);
-      Object.assign(process.stderr, stubbed, {
-        write: (chunk: string | Uint8Array) => {
-          written += chunk.toString();
-          return true;
-        }
-      });
     });
 
     afterEach(() => {
-      for (const [key, descriptor] of saved) {
-        if (descriptor) {
-          Object.defineProperty(process.stderr, key, descriptor);
-        } else {
-          delete (process.stderr as unknown as Record<string, unknown>)[key];
-        }
-      }
       fs.rmSync(outputDir, { recursive: true, force: true });
     });
 
-    it('writes messages as plain lines', async () => {
-      await processEmlxs(path.join(import.meta.dirname, '__testdata/input'), outputDir, true);
-      expect(written).toContain('Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)\n');
+    it('reports the start, each file in order, and the end', async () => {
+      const calls: string[] = [];
+      await processEmlxs({
+        inputDir,
+        outputDir,
+        ignoreErrors: true,
+        progressReporter: {
+          onStart: total => calls.push(`start ${total}`),
+          onProgress: (current, total, fileName) => calls.push(`${current}/${total} ${fileName}`),
+          onComplete: () => calls.push('complete')
+        }
+      });
+      expect(calls).toEqual([
+        'start 10',
+        '1/10 Messages/114862.emlx',
+        '2/10 Messages/114892.partial.emlx',
+        '3/10 Messages/114893.partial.emlx',
+        '4/10 Messages/114894.partial.emlx',
+        '5/10 Messages/114895.partial.emlx',
+        '6/10 Messages/11507.emlx',
+        '7/10 Messages/136153.partial.emlx',
+        '8/10 Messages/207046.partial.emlx',
+        '9/10 Messages/229417.partial.emlx',
+        '10/10 Messages/465622.partial.emlx',
+        'complete'
+      ]);
+    });
+
+    it('stops before the next file when cancelled', async () => {
+      let started = 0;
+      const info: string[] = [];
+      await processEmlxs({
+        inputDir,
+        outputDir,
+        progressReporter: {
+          onProgress: () => started++,
+          isCancelled: () => started >= 1
+        },
+        logger: { info: message => info.push(message) }
+      });
+      expect(started).toBe(1);
+      expect(fs.readdirSync(outputDir)).toEqual(['114862.eml']);
+      expect(info).toEqual(['Conversion cancelled by user']);
+    });
+
+    it('logs each skipped attachment once, as a warning', async () => {
+      const warn: string[] = [];
+      const error: string[] = [];
+      await processEmlxs({
+        inputDir,
+        outputDir,
+        ignoreErrors: true,
+        logger: { warn: message => warn.push(message), error: message => error.push(message) }
+      });
+      expect(warn.filter(message => message.startsWith('Messages/114893.partial.emlx: '))).toEqual([
+        'Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)',
+        'Messages/114893.partial.emlx: Could not get attachment file (tried original.doc)',
+        'Messages/114893.partial.emlx: Could not get attachment file (tried text.txt)',
+        'Messages/114893.partial.emlx: Could not get attachment file (tried image001.png)'
+      ]);
+      expect(error).toEqual([]);
+    });
+
+    it('logs the file which failed as an error', async () => {
+      const error: string[] = [];
+      await expect(
+        processEmlxs({ inputDir, outputDir, logger: { error: message => error.push(message) } })
+      ).rejects.toThrow('Could not get attachment file');
+      expect(error).toEqual([
+        "Encountered error when processing Messages/114893.partial.emlx -- run with '--ignoreErrors' argument to avoid aborting the conversion."
+      ]);
+    });
+
+    it('still takes its arguments one by one', async () => {
+      const warn: string[] = [];
+      await processEmlxs(inputDir, outputDir, true, false, undefined, { warn: message => warn.push(message) });
+      expect(fs.readdirSync(outputDir)).toHaveLength(10);
+      expect(warn).toContain('Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)');
     });
   });
 
@@ -382,6 +439,13 @@ describe('converter', () => {
     it('is 0 when the conversion succeeds', () => {
       const result = runCli('convert', '--ignoreErrors', path.join(import.meta.dirname, '__testdata/input'), outputDir);
       expect(result.status).toBe(0);
+    });
+
+    it('writes the messages once each, as plain lines when stderr is not a terminal', () => {
+      // stderr is a pipe here, which has no `clearLine` for the progress bar
+      const result = runCli('convert', '--ignoreErrors', path.join(import.meta.dirname, '__testdata/input'), outputDir);
+      const message = 'Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)\n';
+      expect(result.stderr.split(message)).toHaveLength(2);
     });
 
     it('is 1 when the input directory does not exist', () => {

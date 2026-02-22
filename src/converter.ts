@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import ProgressBar from 'progress';
 import util from 'node:util';
 import { parse as parsePlist } from 'plist';
 import { ImapFlow } from 'imapflow';
@@ -25,15 +24,56 @@ class DeletedMessageError extends Error {
   }
 }
 
-async function setupEnv(inputDir: string) {
+/**
+ * Receives the progress of `processEmlxs` and `imapImport`, and can cancel
+ * them between two files.
+ */
+export interface ProgressReporter {
+  /**
+   * Called before the first file.
+   * @param total The number of files to process.
+   */
+  onStart?(total: number): void;
+
+  /**
+   * Called before each file.
+   * @param current The number of the file, from 1.
+   * @param total The number of files to process.
+   * @param fileName The path of the file, relative to the input directory.
+   */
+  onProgress?(current: number, total: number, fileName: string): void;
+
+  /**
+   * Called after the last file, and after a cancellation.
+   */
+  onComplete?(): void;
+
+  /**
+   * Called before each file; `true` stops before it.
+   */
+  isCancelled?(): boolean;
+}
+
+/**
+ * Receives the messages of `processEmlxs` and `imapImport`, such as the
+ * attachments which `ignoreErrors` skipped.
+ */
+export interface Logger {
+  info?(message: string): void;
+  warn?(message: string): void;
+  error?(message: string): void;
+  debug?(message: string): void;
+}
+
+async function setupEnv(inputDir: string, progressReporter?: ProgressReporter) {
   // checked first, so that the error names the input directory
   const stats = await fs.promises.stat(inputDir).catch(() => undefined);
   if (!stats?.isDirectory()) {
     throw new Error(`Input directory not found: ${inputDir}`);
   }
   const files = await findEmlxFiles(inputDir);
-  const bar = createProgressBar(files.length);
-  return { files, bar };
+  progressReporter?.onStart?.(files.length);
+  return files;
 }
 
 /**
@@ -65,58 +105,64 @@ async function findEmlxFiles(directory: string): Promise<string[]> {
 }
 
 /**
- * A progress bar on stderr. When stderr is not a terminal (redirected to a
- * file or a pipe), `progress` draws nothing, but its `interrupt` would still
- * call the terminal-only `clearLine` and throw, so messages are written as
- * plain lines there instead.
+ * The options of `processEmlxs`.
  */
-function createProgressBar(total: number) {
-  const stream = process.stderr;
-  const bar = new ProgressBar('Converting [:bar] :percent :etas :file', { total, width: 40, stream });
-  return {
-    tick(tokens: { file: string }) {
-      bar.tick(tokens);
-    },
-    interrupt(message: string) {
-      if (stream.isTTY) {
-        bar.interrupt(message);
-      } else {
-        stream.write(`${message}\n`);
-      }
-    },
-    terminate() {
-      bar.terminate();
-    }
-  };
+export interface ProcessEmlxsOptions {
+  inputDir: string;
+  outputDir: string;
+  ignoreErrors?: boolean;
+  skipDeleted?: boolean;
+  progressReporter?: ProgressReporter;
+  logger?: Logger;
 }
 
+export async function processEmlxs(options: ProcessEmlxsOptions): Promise<void>;
 export async function processEmlxs(
   inputDir: string,
   outputDir: string,
   ignoreErrors?: boolean,
-  skipDeleted?: boolean
+  skipDeleted?: boolean,
+  progressReporter?: ProgressReporter,
+  logger?: Logger
+): Promise<void>;
+export async function processEmlxs(
+  inputDirOrOptions: string | ProcessEmlxsOptions,
+  outputDir?: string,
+  ignoreErrors?: boolean,
+  skipDeleted?: boolean,
+  progressReporter?: ProgressReporter,
+  logger?: Logger
 ): Promise<void> {
-  const { files, bar } = await setupEnv(inputDir);
-  for (const file of files) {
-    bar.tick({ file });
-    const resultPath = path.join(outputDir, `${stripExtension(path.basename(file))}.eml`);
+  const options: ProcessEmlxsOptions =
+    typeof inputDirOrOptions === 'string'
+      ? { inputDir: inputDirOrOptions, outputDir: outputDir!, ignoreErrors, skipDeleted, progressReporter, logger }
+      : inputDirOrOptions;
+  const { inputDir, progressReporter: reporter, logger: log } = options;
+  const files = await setupEnv(inputDir, reporter);
+  for (const [index, file] of files.entries()) {
+    if (reporter?.isCancelled?.()) {
+      log?.info?.('Conversion cancelled by user');
+      break;
+    }
+    reporter?.onProgress?.(index + 1, files.length, file);
+    const resultPath = path.join(options.outputDir, `${stripExtension(path.basename(file))}.eml`);
     try {
       const writeStream = fs.createWriteStream(resultPath);
-      const res = await processEmlx(path.join(inputDir, file), writeStream, ignoreErrors, skipDeleted);
-      res.messages.forEach(message => bar.interrupt(`${file}: ${message}`));
+      const res = await processEmlx(path.join(inputDir, file), writeStream, options.ignoreErrors, options.skipDeleted);
+      res.messages.forEach(message => log?.warn?.(`${file}: ${message}`));
     } catch (e) {
       if (e instanceof DeletedMessageError && e.message == 'DELETED') {
-        bar.interrupt(`${file}: Message is marked as deleted (skipped)`);
-        fs.unlinkSync(resultPath);
+        log?.info?.(`${file}: Message is marked as deleted (skipped)`);
+        await fs.promises.unlink(resultPath);
         continue;
       }
-      bar.interrupt(
+      log?.error?.(
         `Encountered error when processing ${file} -- run with '--ignoreErrors' argument to avoid aborting the conversion.`
       );
-      bar.terminate();
       throw e;
     }
   }
+  reporter?.onComplete?.();
 }
 
 export async function imapImport(
@@ -130,6 +176,8 @@ export async function imapImport(
     user: string;
     pass: string;
     mailbox: string;
+    progressReporter?: ProgressReporter;
+    logger?: Logger;
   }
 ): Promise<void> {
   const conn = new ImapFlow({
@@ -143,11 +191,16 @@ export async function imapImport(
     logger: false
   });
   // before connecting, so that a wrong input directory does not connect first
-  const { files, bar } = await setupEnv(inputDir);
+  const { progressReporter: reporter, logger: log } = options;
+  const files = await setupEnv(inputDir, reporter);
   await conn.connect();
   try {
-    for (const file of files) {
-      bar.tick({ file });
+    for (const [index, file] of files.entries()) {
+      if (reporter?.isCancelled?.()) {
+        log?.info?.('Conversion cancelled by user');
+        break;
+      }
+      reporter?.onProgress?.(index + 1, files.length, file);
       try {
         let writeStream: Writable;
         const writeStreamCollector = new Promise<Buffer>(resolve => {
@@ -170,7 +223,7 @@ export async function imapImport(
           options.ignoreErrors,
           options.skipDeleted
         );
-        res.messages.forEach(message => bar.interrupt(`${file}: ${message}`));
+        res.messages.forEach(message => log?.warn?.(`${file}: ${message}`));
         const msgData = await writeStreamCollector;
         const dateRecvTS = res.plData['date-received'] as number | undefined;
         if (!dateRecvTS) {
@@ -190,21 +243,21 @@ export async function imapImport(
         await conn.append(options.mailbox, msgData, imapFlags, dateRecv);
       } catch (e) {
         if (e instanceof DeletedMessageError && e.message == 'DELETED') {
-          bar.interrupt(`${file}: Message is marked as deleted (skipped)`);
+          log?.info?.(`${file}: Message is marked as deleted (skipped)`);
           continue;
         }
         if (e instanceof Error) {
-          bar.interrupt(`Caught Error: ${e.message}`);
+          log?.error?.(`Caught Error: ${e.message}`);
           if (e.message.startsWith('Could not get attachment')) {
-            bar.interrupt(
+            log?.error?.(
               `Encountered error when processing ${file} -- run with '--ignoreErrors' argument to avoid aborting the conversion.`
             );
           }
         }
-        bar.terminate();
         throw e;
       }
     }
+    reporter?.onComplete?.();
   } finally {
     await conn.logout();
   }

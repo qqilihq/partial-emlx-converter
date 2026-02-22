@@ -7,9 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `processEmlxs` and `imapImport` take an optional `progressReporter`, which receives the progress and can cancel the conversion between two files, and an optional `logger`, which receives the messages; the CLI's progress bar is built on them. `processEmlxs` also takes its arguments as one options object. See [API_USAGE.md](API_USAGE.md)
+
 ### Changed
 
 - Minimum Node.js version raised from 10 to 22.12
+- `processEmlxs` and `imapImport` no longer draw a progress bar or write messages to stderr; a `logger` receives the messages instead. The CLI shows both as before
 - The package declares an `exports` map, so only its main entry and `package.json` can be imported. Imports of other files, such as `partial-emlx-converter/dist/converter`, fail with `ERR_PACKAGE_PATH_NOT_EXPORTED`
 - `EmlxFlagNames` is frozen. It was read-only for TypeScript only, so changing it changed how the flags of every following message were decoded; it now throws in strict mode
 - The package is an ES module. CommonJS code can still `require()` it on the supported Node.js versions (on 22.12, Node.js prints an `ExperimentalWarning` for this). TypeScript code compiled to CommonJS needs `"module": "nodenext"` to import it
