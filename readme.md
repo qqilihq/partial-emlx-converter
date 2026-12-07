@@ -25,7 +25,7 @@ I would like to make this script available in the Homebrew core repository as we
 
 ### With NPM/Yarn
 
-Use a current version of [Node.js](https://nodejs.org/en/) (currently built and tested with v10.15.3 LTS) and run the following command to install the script globally with [npm](https://www.npmjs.com):
+Use a current version of [Node.js](https://nodejs.org/en/) (currently built and tested with v24 LTS) and run the following command to install the script globally with [npm](https://www.npmjs.com):
 
 ```shell
 $ npm install --global partial-emlx-converter
@@ -88,7 +88,7 @@ Options:
 
 ## Build
 
-Use a current version of [Node.js](https://nodejs.org/en/) (currently built and tested with v10.15.3 LTS). Install the dependencies, run the tests, and compile the TypeScript code with [yarn](https://yarnpkg.com/lang/en/) or npm:
+Use a current version of [Node.js](https://nodejs.org/en/) (currently built and tested with v24 LTS). Install the dependencies, run the tests, and compile the TypeScript code with [yarn](https://yarnpkg.com/lang/en/) or npm:
 
 ```shell
 $ yarn
