@@ -15,6 +15,11 @@
   "bin": {
     "partial-emlx-converter": "bin/partial-emlx-converter"
   },
+  "files": [
+    "dist",
+    "bin",
+    "changelog.md"
+  ],
   "license": "MIT",
   "bugs": {
     "url": "https://github.com/qqilihq/partial-emlx-converter/issues"
