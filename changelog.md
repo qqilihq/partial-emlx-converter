@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * The package declares an `exports` map, so only its main entry and `package.json` can be imported. Imports of other files, such as `partial-emlx-converter/dist/converter`, fail with `ERR_PACKAGE_PATH_NOT_EXPORTED`
 * `EmlxFlagNames` is frozen. It was read-only for TypeScript only, so changing it changed how the flags of every following message were decoded; it now throws in strict mode
 * The package is an ES module. CommonJS code can still `require()` it on the supported Node.js versions (on 22.12, Node.js prints an `ExperimentalWarning` for this). TypeScript code compiled to CommonJS needs `"module": "nodenext"` to import it
+* Replaced `mailsplit`, which was renamed and is deprecated, with `@zone-eu/mailsplit` 5.4.31. Quoted-printable text in the converted messages may be wrapped at different positions; the decoded content is the same
 
 ### Removed
 * The `postinstall` script, and with it the `patch-package` and `postinstall-postinstall` dependencies
@@ -20,6 +21,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Crash with `TypeError: this.stream.clearLine is not a function` when a message was reported while stderr was not a terminal (redirected to a file or a pipe). The fix for this was a patch to `progress` applied in the `postinstall` script, which current npm versions do not run for dependencies by default, so installed copies never had it
 * The CLI exited with status 0 when the conversion or import failed; it now exits with 1
 * The published package contained `eslint.config.js`
+* TypeScript projects without `skipLibCheck` failed to compile with `TS7016: Could not find a declaration file for module 'plist'`, unless they installed `@types/plist` themselves. The types of the property list are now declared by this package and exported as `PlistObject` and `PlistValue`
+* An input directory which does not exist, or a file given as the input directory, ended the conversion as a success without converting anything. It is now reported as an error, and the IMAP import checks it before connecting
 
 ## [3.1.0] - 2025-02-17
 

@@ -5,15 +5,23 @@ import path from 'path';
 import ProgressBar from 'progress';
 import util from 'util';
 import { Command, Option } from 'commander';
-import plist, { type PlistObject } from 'plist';
+import plist from 'plist';
 import { ImapFlow } from 'imapflow';
 
-// @ts-ignore
-import { Splitter, Joiner, Rewriter } from 'mailsplit';
+import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
 import { Transform, type TransformCallback, pipeline, Writable } from 'stream';
 import Debug from 'debug';
 
 const debug = Debug('converter');
+
+// The types of the property list at the end of an `.emlx` file, with the
+// same structure as in `@types/plist`. Declared here rather than imported,
+// so that the published types do not need `@types/plist`, which is only a
+// development dependency.
+export type PlistValue = string | number | boolean | Date | Buffer | PlistObject | readonly PlistValue[];
+export interface PlistObject {
+  readonly [x: string]: PlistValue;
+}
 
 class DeletedMessageError extends Error {
   constructor(...args: string[] | undefined[]) {
@@ -23,6 +31,12 @@ class DeletedMessageError extends Error {
 }
 
 async function setupEnv(inputDir: string) {
+  // glob finds nothing in a directory which does not exist, which would
+  // end the conversion as a success without having converted anything
+  const stats = await fs.promises.stat(inputDir).catch(() => undefined);
+  if (!stats?.isDirectory()) {
+    throw new Error(`Input directory not found: ${inputDir}`);
+  }
   const files = await glob('**/*.emlx', { cwd: inputDir });
   const bar = createProgressBar(files.length);
   return { files, bar };
@@ -106,8 +120,9 @@ export async function imapImport(
     secure: options.tls == 'yes',
     logger: false
   });
-  await conn.connect();
+  // before connecting, so that a wrong input directory does not connect first
   const { files, bar } = await setupEnv(inputDir);
+  await conn.connect();
   try {
     for (const file of files) {
       bar.tick({ file });
@@ -216,8 +231,9 @@ export async function processEmlx(
           // just store in `messages`
           messages.push(err.message);
         } else {
-          // emit (and then throw)
-          rewriter.emit('error', err);
+          // emit (and then throw); as a `Transform`, because the types of
+          // `@zone-eu/mailsplit` declare only the rewriter's own events
+          (rewriter as Transform).emit('error', err);
         }
       });
     });

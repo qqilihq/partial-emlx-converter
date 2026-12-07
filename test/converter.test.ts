@@ -356,6 +356,29 @@ describe('converter', () => {
       const result = runCli('convert', '--ignoreErrors', path.join(import.meta.dirname, '__testdata/input'), outputDir);
       expect(result.status).toBe(0);
     });
+
+    it('is 1 when the input directory does not exist', () => {
+      const result = runCli('convert', path.join(import.meta.dirname, '__testdata/does-not-exist'), outputDir);
+      expect(result.stderr).toContain('Input directory not found');
+      expect(result.status).toBe(1);
+    });
+
+    it('is 1 when the input is a file', () => {
+      const result = runCli('convert', path.join(import.meta.dirname, 'cli.ts'), outputDir);
+      expect(result.stderr).toContain('Input directory not found');
+      expect(result.status).toBe(1);
+    });
+
+    it('is 1 for the IMAP import when the input directory does not exist, before connecting', () => {
+      // nothing listens on port 9 (discard), so connecting would fail with a different error
+      const result = runCli(
+        'imapImport',
+        ...['--user', 'user', '--pass', 'pass', '--host', '127.0.0.1', '--port', '9', '--tls', 'no'],
+        path.join(import.meta.dirname, '__testdata/does-not-exist')
+      );
+      expect(result.stderr).toContain('Input directory not found');
+      expect(result.status).toBe(1);
+    });
   });
 });
 
