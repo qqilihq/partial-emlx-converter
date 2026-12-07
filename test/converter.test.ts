@@ -1,7 +1,7 @@
 import expect from 'expect.js';
 import 'mocha';
 import path from 'path';
-import { processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter';
+import { EmlxFlagNames, processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter';
 import fs from 'fs';
 import os from 'os';
 import MemoryStream from 'memorystream';
@@ -272,6 +272,10 @@ describe('converter', () => {
     it('exactly equals the expected result', () => {
       expect(result).to.eql(expectedResult);
     });
+  });
+
+  it('cannot change EmlxFlagNames, which the flags are decoded with', () => {
+    expect(Object.isFrozen(EmlxFlagNames)).to.be(true);
   });
 
   it('parses additional flags', async () => {
