@@ -428,7 +428,7 @@ export function processCli(): void {
     .argument('<input_directory>', 'input folder to read .emlx-files from')
     .argument('<output_directory>', 'output folder for .eml-files')
     .action((inputDir: string, outputDir: string, options: { ignoreErrors?: boolean; skipDeleted?: boolean }) => {
-      processEmlxs(inputDir, outputDir, options.ignoreErrors, options.skipDeleted).catch(err => console.error(err));
+      processEmlxs(inputDir, outputDir, options.ignoreErrors, options.skipDeleted).catch(fail);
     });
 
   program
@@ -448,8 +448,15 @@ export function processCli(): void {
     .option('--ignoreErrors', "Don't abort conversion on error (see the log output for details in this case)")
     .argument('<input_directory>', 'input folder to read .emlx-files from')
     .action((input: string, options) => {
-      imapImport(input, options).catch(err => console.error(err));
+      imapImport(input, options).catch(fail);
     });
 
   program.parse(process.argv);
+}
+
+function fail(err: unknown): void {
+  console.error(err);
+  // not `process.exit(1)`, which can cut off the error output above
+  // when stderr is a pipe
+  process.exitCode = 1;
 }
