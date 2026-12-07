@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-* Minimum Node.js version updated from 10 to 18
+* Minimum Node.js version raised from 10 to 20
 
 ### Removed
 * The `postinstall` script, and with it the `patch-package` and `postinstall-postinstall` dependencies
