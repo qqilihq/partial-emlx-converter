@@ -107,36 +107,25 @@ describe('converter', () => {
   describe('.partial.emlx with missing attachment file -- #3', () => {
     // https://github.com/qqilihq/partial-emlx-converter/issues/3
     it('fails per default', async () => {
-      try {
-        await processEmlx(
-          path.join(__dirname, '__testdata/input/Messages/114893.partial.emlx'),
-          new MemoryStream(),
-          false
-        );
-        expect.unreachable();
-      } catch (e) {
-        expect((e as Error).message).toContain('Could not get attachment file');
-      }
+      await expect(
+        processEmlx(path.join(__dirname, '__testdata/input/Messages/114893.partial.emlx'), new MemoryStream(), false)
+      ).rejects.toThrow('Could not get attachment file');
     });
 
     it('does not fail when flag is set', async () => {
-      try {
-        const stream = new MemoryStream();
-        const { messages } = await processEmlx(
-          path.join(__dirname, '__testdata/input/Messages/114893.partial.emlx'),
-          stream,
-          true
-        );
-        expect(messages).toHaveLength(4);
-        expect(messages).toContain('Could not get attachment file (tried short.txt)');
-        expect(messages).toContain('Could not get attachment file (tried original.doc)');
-        expect(messages).toContain('Could not get attachment file (tried text.txt)');
-        expect(messages).toContain('Could not get attachment file (tried image001.png)');
-        const buffer = await streamToBuffer(stream);
-        writeForDebugging(buffer, '114863.eml');
-      } catch {
-        expect.unreachable();
-      }
+      const stream = new MemoryStream();
+      const { messages } = await processEmlx(
+        path.join(__dirname, '__testdata/input/Messages/114893.partial.emlx'),
+        stream,
+        true
+      );
+      expect(messages).toHaveLength(4);
+      expect(messages).toContain('Could not get attachment file (tried short.txt)');
+      expect(messages).toContain('Could not get attachment file (tried original.doc)');
+      expect(messages).toContain('Could not get attachment file (tried text.txt)');
+      expect(messages).toContain('Could not get attachment file (tried image001.png)');
+      const buffer = await streamToBuffer(stream);
+      writeForDebugging(buffer, '114863.eml');
     });
   });
 
@@ -231,11 +220,9 @@ describe('converter', () => {
   });
 
   it('throws error on invalid structure', async () => {
-    try {
-      await processEmlx(path.join(__dirname, '__testdata/skip-emlx/invalid.emlx'), new MemoryStream());
-    } catch (e) {
-      expect((e as Error).message).toContain('Invalid structure; content did not start with payload length');
-    }
+    await expect(
+      processEmlx(path.join(__dirname, '__testdata/skip-emlx/invalid.emlx'), new MemoryStream())
+    ).rejects.toThrow('Invalid structure; content did not start with payload length');
   });
 
   // the test data is encrypted, see `__testdata/encrypted/readme.md`;
@@ -362,8 +349,12 @@ describe('converter', () => {
   });
 });
 
-function extractHeader(input: string): string {
-  return input.substring(0, input.indexOf('\r?\n\r?\n'));
+/**
+ * The header lines, without their line endings: the converter keeps the LF
+ * of the `.emlx` file, while the expected results were saved with CRLF.
+ */
+function extractHeader(input: string): string[] {
+  return input.substring(0, input.search(/\r?\n\r?\n/)).split(/\r?\n/);
 }
 
 function writeForDebugging(result: Buffer, filename: string): void {
