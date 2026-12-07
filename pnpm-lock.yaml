@@ -191,9 +191,6 @@ importers:
       commander:
         specifier: ^14.0.3
         version: 14.0.3
-      debug:
-        specifier: ^4.3.3
-        version: 4.4.3
       glob:
         specifier: ^14.0.2
         version: 14.0.6
@@ -213,9 +210,6 @@ importers:
       '@qqilihq/changelog-keeper':
         specifier: 0.1.0-beta.3
         version: 0.1.0-beta.3
-      '@types/debug':
-        specifier: ^4.1.13
-        version: 4.1.13
       '@types/memorystream':
         specifier: ^0.3.4
         version: 0.3.4
@@ -485,9 +479,6 @@ packages:
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
 
-  '@types/debug@4.1.13':
-    resolution: {integrity: sha512-KSVgmQmzMwPlmtljOomayoR89W4FynCAi3E8PPs7vmDVPe84hT+vGPKkJfThkmXs0x0jAaa9U8uW8bbfyS2fWw==}
-
   '@types/deep-eql@4.0.2':
     resolution: {integrity: sha512-c9h9dVVMigMPc4bwTvC5dxqtqJZwQPePsWjPlpSOnojbor6pGqdk541lfA7AqFQr5pB1BRdq0juY9db81BwyFw==}
 
@@ -502,9 +493,6 @@ packages:
 
   '@types/memorystream@0.3.4':
     resolution: {integrity: sha512-AVVe8unTnhTecg9GmRVddQFvi5K7+QcvLTfUstT+5dhQ633+JX4bK/sKaHTj8Z5RUOoVNS6u1gfby29ArDj4Gw==}
-
-  '@types/ms@0.7.31':
-    resolution: {integrity: sha512-iiUgKzV9AuaEkZqkOLDIvlQiL6ltuZd9tGcW3gwpnX8JbuiuhFlEGmmFXEXkN50Cvq7Os88IY2v0dkDqXYWVgA==}
 
   '@types/node@22.12.0':
     resolution: {integrity: sha512-Fll2FZ1riMjNmlmJOdAyY5pUbkftXslB5DgEzlIuNaiWhXd00FhWxVC/r4yV/4wBb9JfImTu+jiSvXTkJ7F/gA==}
@@ -1596,10 +1584,6 @@ snapshots:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
 
-  '@types/debug@4.1.13':
-    dependencies:
-      '@types/ms': 0.7.31
-
   '@types/deep-eql@4.0.2': {}
 
   '@types/esrecurse@4.3.1': {}
@@ -1611,8 +1595,6 @@ snapshots:
   '@types/memorystream@0.3.4':
     dependencies:
       '@types/node': 22.12.0
-
-  '@types/ms@0.7.31': {}
 
   '@types/node@22.12.0':
     dependencies:

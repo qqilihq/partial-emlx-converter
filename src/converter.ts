@@ -9,9 +9,8 @@ import { ImapFlow } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
 import { Transform, type TransformCallback, pipeline, Writable } from 'stream';
-import Debug from 'debug';
 
-const debug = Debug('converter');
+const debug = util.debuglog('converter');
 
 // The types of the property list at the end of an `.emlx` file, with the
 // same structure as in `@types/plist`. Declared here rather than imported,
