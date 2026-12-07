@@ -5,7 +5,7 @@ import path from 'path';
 import ProgressBar from 'progress';
 import util from 'util';
 import { Command, Option } from 'commander';
-import plist, { type PlistObject } from 'plist';
+import plist from 'plist';
 import { ImapFlow } from 'imapflow';
 
 // @ts-ignore
@@ -14,6 +14,15 @@ import { Transform, type TransformCallback, pipeline, Writable } from 'stream';
 import Debug from 'debug';
 
 const debug = Debug('converter');
+
+// The types of the property list at the end of an `.emlx` file, with the
+// same structure as in `@types/plist`. Declared here rather than imported,
+// so that the published types do not need `@types/plist`, which is only a
+// development dependency.
+export type PlistValue = string | number | boolean | Date | Buffer | PlistObject | readonly PlistValue[];
+export interface PlistObject {
+  readonly [x: string]: PlistValue;
+}
 
 class DeletedMessageError extends Error {
   constructor(...args: string[] | undefined[]) {

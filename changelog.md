@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Crash with `TypeError: this.stream.clearLine is not a function` when a message was reported while stderr was not a terminal (redirected to a file or a pipe). The fix for this was a patch to `progress` applied in the `postinstall` script, which current npm versions do not run for dependencies by default, so installed copies never had it
 * The CLI exited with status 0 when the conversion or import failed; it now exits with 1
 * The published package contained `eslint.config.js`
+* TypeScript projects without `skipLibCheck` failed to compile with `TS7016: Could not find a declaration file for module 'plist'`, unless they installed `@types/plist` themselves. The types of the property list are now declared by this package and exported as `PlistObject` and `PlistValue`
 
 ## [3.1.0] - 2025-02-17
 
