@@ -12,18 +12,18 @@ jobs:
       # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js environment
-        uses: actions/setup-node@v4
+      # installs pnpm as given by `packageManager`, and Node.js as given by
+      # `devEngines.runtime` in package.json
+      - uses: pnpm/setup@v3
         with:
-          node-version: 24
+          cache: true
 
       - name: Lint, test, and build
         run: |
-          npm install -g yarn
-          yarn install
-          yarn lint
-          yarn test
-          yarn build
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm test
+          pnpm run build
 
       - uses: codecov/codecov-action@v5
         with:

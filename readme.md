@@ -23,9 +23,9 @@ $ brew install qqilihq/partial-emlx-converter/partial-emlx-converter
 
 I would like to make this script available in the Homebrew core repository as well, but for this the project needs more ⭐️ and 🍴 — please help!
 
-### With NPM/Yarn
+### With npm
 
-Use a current version of [Node.js](https://nodejs.org/en/) (currently built and tested with v24 LTS) and run the following command to install the script globally with [npm](https://www.npmjs.com):
+The script needs [Node.js](https://nodejs.org/en/) 20.19 or newer (22.12 or newer on the 22 line). Install it globally with [npm](https://www.npmjs.com):
 
 ```shell
 $ npm install --global partial-emlx-converter
@@ -88,29 +88,29 @@ Options:
 
 ## Build
 
-Use a current version of [Node.js](https://nodejs.org/en/) (currently built and tested with v24 LTS). Install the dependencies, run the tests, and compile the TypeScript code with [yarn](https://yarnpkg.com/lang/en/) or npm:
+The repository uses [pnpm](https://pnpm.io), in the version given by `packageManager` in `package.json`. pnpm also installs and uses the Node.js version given by `devEngines` there, so no further setup is needed. Install the dependencies, run the checks and the tests, and compile the TypeScript code:
 
 ```shell
-$ yarn
-$ yarn test
-$ yarn build
+$ pnpm install
+$ pnpm run lint
+$ pnpm test
+$ pnpm run build
 ```
-
-Developing needs Node.js 22.18 or newer, because the tests run the CLI from its TypeScript sources, which Node.js runs directly from that version on. The package itself supports Node.js 20.19 or newer.
 
 `@types/node` is deliberately held at the oldest Node.js version the package supports (see `engines` in `package.json`), so that the code cannot use an API that is missing there. Raise it only together with `engines`.
 
-## Releasing to NPM
+## Releasing to npm
 
 Commit all changes and run the following:
 
 ```shell
-$ npm login
-$ npm version <update_type>
-$ npm publish
+$ pnpm login
+$ pnpm version <update_type>
+$ git push --follow-tags
+$ pnpm publish
 ```
 
-… where `<update_type>` is one of `patch`, `minor`, or `major`. This will update the `package.json`, and create a tagged Git commit with the version number.
+… where `<update_type>` is one of `patch`, `minor`, or `major`. This updates `package.json` and creates a Git commit with the version number, tagged with it. `--follow-tags` pushes the tag along with the commit.
 
 After releasing a new version, remember to update the Homebrew formula [here](https://github.com/qqilihq/homebrew-partial-emlx-converter).
 
