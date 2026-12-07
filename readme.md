@@ -101,7 +101,7 @@ $ pnpm run build
 
 ## Releasing to npm
 
-Commit all changes and run the following:
+First, move the entries under `## [Unreleased]` in `changelog.md` into a new section for the version, and add its link reference at the bottom; keep the empty `## [Unreleased]` heading and point its link at the new tag. Commit this, then run the following:
 
 ```shell
 $ pnpm login
@@ -110,7 +110,7 @@ $ git push --follow-tags
 $ pnpm publish
 ```
 
-… where `<update_type>` is one of `patch`, `minor`, or `major`. This updates `package.json` and creates a Git commit with the version number, tagged with it. `--follow-tags` pushes the tag along with the commit.
+… where `<update_type>` is one of `patch`, `minor`, or `major`. This runs the checks, the tests and the build, updates `package.json` and creates a Git commit with the version number, tagged with it. It stops without changing anything if the changelog has no section for the new version, or still has entries under `[Unreleased]`. `--follow-tags` pushes the tag along with the commit.
 
 After releasing a new version, remember to update the Homebrew formula [here](https://github.com/qqilihq/homebrew-partial-emlx-converter).
 

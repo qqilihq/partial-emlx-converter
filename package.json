@@ -39,11 +39,13 @@
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "test": "vitest run --coverage",
-    "lint": "pnpm run lint:eslint && pnpm run lint:types",
+    "lint": "pnpm run lint:eslint && pnpm run lint:types && pnpm run lint:changelog",
     "lint:eslint": "eslint ./src ./test",
     "lint:types": "tsc --noEmit",
+    "lint:changelog": "changelog-keeper lint",
     "clean": "node -e \"['coverage','dist'].forEach(d=>require('fs').rmSync(d,{recursive:true,force:true}))\"",
-    "preversion": "pnpm run clean && pnpm run lint && pnpm run test && pnpm run build"
+    "preversion": "pnpm run clean && pnpm run lint && pnpm run test && pnpm run build",
+    "version": "changelog-keeper verify || (git checkout -- package.json && exit 1)"
   },
   "dependencies": {
     "@zone-eu/mailsplit": "^5.4.31",
@@ -56,6 +58,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@qqilihq/changelog-keeper": "0.1.0-beta.3",
     "@types/debug": "^4.1.13",
     "@types/memorystream": "^0.3.4",
     "@types/node": "^20",
