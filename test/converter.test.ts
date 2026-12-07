@@ -1,11 +1,12 @@
 import expect from 'expect.js';
 import 'mocha';
 import path from 'path';
-import { processEmlx, SkipEmlxTransform } from '../src/converter';
+import { processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter';
 import fs from 'fs';
 import os from 'os';
 import MemoryStream from 'memorystream';
 import { Readable } from 'stream';
+import { spawnSync } from 'child_process';
 
 /** enable to write results to home dir. */
 const debug = false;
@@ -290,6 +291,72 @@ describe('converter', () => {
       'date-received': 1517000478,
       flags: 8623689857,
       'remote-id': '50758'
+    });
+  });
+
+  describe('processEmlxs with stderr not a terminal', () => {
+    // stderr redirected to a file or a pipe has no `clearLine` and `cursorTo`
+    const stubbed = { isTTY: false, clearLine: undefined, cursorTo: undefined, write: undefined } as const;
+    let saved: [string, PropertyDescriptor | undefined][];
+    let written: string;
+    let outputDir: string;
+
+    beforeEach(() => {
+      written = '';
+      outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'partial-emlx-converter-'));
+      saved = Object.keys(stubbed).map(key => [key, Object.getOwnPropertyDescriptor(process.stderr, key)]);
+      Object.assign(process.stderr, stubbed, {
+        write: (chunk: string | Uint8Array) => {
+          written += chunk.toString();
+          return true;
+        }
+      });
+    });
+
+    afterEach(() => {
+      for (const [key, descriptor] of saved) {
+        if (descriptor) {
+          Object.defineProperty(process.stderr, key, descriptor);
+        } else {
+          delete (process.stderr as unknown as Record<string, unknown>)[key];
+        }
+      }
+      fs.rmSync(outputDir, { recursive: true, force: true });
+    });
+
+    it('writes messages as plain lines', async () => {
+      await processEmlxs(path.join(__dirname, '__testdata/input'), outputDir, true);
+      expect(written).to.contain('Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)\n');
+    });
+  });
+
+  describe('CLI exit code', () => {
+    let outputDir: string;
+
+    beforeEach(() => {
+      outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'partial-emlx-converter-'));
+    });
+
+    afterEach(() => {
+      fs.rmSync(outputDir, { recursive: true, force: true });
+    });
+
+    function runCli(...args: string[]) {
+      return spawnSync(process.execPath, ['--require', 'tsx/cjs', path.join(__dirname, 'cli.ts'), ...args], {
+        encoding: 'utf8'
+      });
+    }
+
+    it('is 1 when the conversion fails', () => {
+      // contains files with missing attachments, which fail without `--ignoreErrors`
+      const result = runCli('convert', path.join(__dirname, '__testdata/input'), outputDir);
+      expect(result.stderr).to.contain('Could not get attachment file');
+      expect(result.status).to.be(1);
+    });
+
+    it('is 0 when the conversion succeeds', () => {
+      const result = runCli('convert', '--ignoreErrors', path.join(__dirname, '__testdata/input'), outputDir);
+      expect(result.status).to.be(0);
     });
   });
 });
