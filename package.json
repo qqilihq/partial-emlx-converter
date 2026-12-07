@@ -39,7 +39,9 @@
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "test": "vitest run --coverage",
-    "lint": "eslint ./src ./test",
+    "lint": "yarn lint:eslint && yarn lint:types",
+    "lint:eslint": "eslint ./src ./test",
+    "lint:types": "tsc --noEmit",
     "clean": "node -e \"['coverage','dist'].forEach(d=>require('fs').rmSync(d,{recursive:true,force:true}))\"",
     "preversion": "yarn clean && yarn lint && yarn test && yarn build"
   },
