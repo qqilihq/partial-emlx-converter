@@ -8,9 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-* Minimum Node.js version raised from 10 to 20
+* Minimum Node.js version raised from 10 to 20.19 (or 22.12 on the 22 line)
 * The package declares an `exports` map, so only its main entry and `package.json` can be imported. Imports of other files, such as `partial-emlx-converter/dist/converter`, fail with `ERR_PACKAGE_PATH_NOT_EXPORTED`
 * `EmlxFlagNames` is frozen. It was read-only for TypeScript only, so changing it changed how the flags of every following message were decoded; it now throws in strict mode
+* The package is an ES module. CommonJS code can still `require()` it on the supported Node.js versions (on 22.12, Node.js prints an `ExperimentalWarning` for this). TypeScript code compiled to CommonJS needs `"module": "nodenext"` to import it
 
 ### Removed
 * The `postinstall` script, and with it the `patch-package` and `postinstall-postinstall` dependencies
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 * Crash with `TypeError: this.stream.clearLine is not a function` when a message was reported while stderr was not a terminal (redirected to a file or a pipe). The fix for this was a patch to `progress` applied in the `postinstall` script, which current npm versions do not run for dependencies by default, so installed copies never had it
 * The CLI exited with status 0 when the conversion or import failed; it now exits with 1
+* The published package contained `eslint.config.js`
 
 ## [3.1.0] - 2025-02-17
 
