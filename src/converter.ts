@@ -8,8 +8,7 @@ import { Command, Option } from 'commander';
 import plist from 'plist';
 import { ImapFlow } from 'imapflow';
 
-// @ts-ignore
-import { Splitter, Joiner, Rewriter } from 'mailsplit';
+import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
 import { Transform, type TransformCallback, pipeline, Writable } from 'stream';
 import Debug from 'debug';
 
@@ -232,8 +231,9 @@ export async function processEmlx(
           // just store in `messages`
           messages.push(err.message);
         } else {
-          // emit (and then throw)
-          rewriter.emit('error', err);
+          // emit (and then throw); as a `Transform`, because the types of
+          // `@zone-eu/mailsplit` declare only the rewriter's own events
+          (rewriter as Transform).emit('error', err);
         }
       });
     });
