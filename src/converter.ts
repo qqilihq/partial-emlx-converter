@@ -32,6 +32,12 @@ class DeletedMessageError extends Error {
 }
 
 async function setupEnv(inputDir: string) {
+  // glob finds nothing in a directory which does not exist, which would
+  // end the conversion as a success without having converted anything
+  const stats = await fs.promises.stat(inputDir).catch(() => undefined);
+  if (!stats?.isDirectory()) {
+    throw new Error(`Input directory not found: ${inputDir}`);
+  }
   const files = await glob('**/*.emlx', { cwd: inputDir });
   const bar = createProgressBar(files.length);
   return { files, bar };
@@ -115,8 +121,9 @@ export async function imapImport(
     secure: options.tls == 'yes',
     logger: false
   });
-  await conn.connect();
+  // before connecting, so that a wrong input directory does not connect first
   const { files, bar } = await setupEnv(inputDir);
+  await conn.connect();
   try {
     for (const file of files) {
       bar.tick({ file });
