@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Replaced `mailsplit`, which was renamed and is deprecated, with `@zone-eu/mailsplit` 5.4.31. Quoted-printable text in the converted messages may be wrapped at different positions; the decoded content is the same
 
 ### Removed
+* The `processCli` export. It started the command line interface and was meant only for the `partial-emlx-converter` command, which works as before
 * The `postinstall` script, and with it the `patch-package` and `postinstall-postinstall` dependencies
 
 ### Fixed
