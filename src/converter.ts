@@ -24,8 +24,34 @@ class DeletedMessageError extends Error {
 
 async function setupEnv(inputDir: string) {
   const files = await glob('**/*.emlx', { cwd: inputDir });
-  const bar = new ProgressBar('Converting [:bar] :percent :etas :file', { total: files.length, width: 40 });
+  const bar = createProgressBar(files.length);
   return { files, bar };
+}
+
+/**
+ * A progress bar on stderr. When stderr is not a terminal (redirected to a
+ * file or a pipe), `progress` draws nothing, but its `interrupt` would still
+ * call the terminal-only `clearLine` and throw, so messages are written as
+ * plain lines there instead.
+ */
+function createProgressBar(total: number) {
+  const stream = process.stderr;
+  const bar = new ProgressBar('Converting [:bar] :percent :etas :file', { total, width: 40, stream });
+  return {
+    tick(tokens: { file: string }) {
+      bar.tick(tokens);
+    },
+    interrupt(message: string) {
+      if (stream.isTTY) {
+        bar.interrupt(message);
+      } else {
+        stream.write(`${message}\n`);
+      }
+    },
+    terminate() {
+      bar.terminate();
+    }
+  };
 }
 
 export async function processEmlxs(
