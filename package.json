@@ -57,7 +57,6 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/debug": "^4.1.13",
-    "@types/imapflow": "^1.0.189",
     "@types/memorystream": "^0.3.4",
     "@types/node": "^20",
     "@types/plist": "^3.0.5",
