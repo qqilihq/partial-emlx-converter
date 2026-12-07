@@ -1,5 +1,4 @@
-import expect from 'expect.js';
-import 'mocha';
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import path from 'path';
 import { EmlxFlagNames, processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter';
 import fs from 'fs';
@@ -16,7 +15,7 @@ describe('converter', () => {
     let result: string;
     let expectedResult: string;
 
-    before(async () => {
+    beforeAll(async () => {
       const stream = new MemoryStream();
       await processEmlx(path.join(__dirname, '__testdata/input/Messages/114892.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
@@ -27,43 +26,43 @@ describe('converter', () => {
 
     it('encodes quoted-printable in text.txt attachment', () => {
       // 'glücklichen' gets encoded to the following value
-      expect(result).to.contain('gl=C3=BCcklichen');
+      expect(result).toContain('gl=C3=BCcklichen');
     });
 
     it('encodes base64 in image001.png attachment', () => {
-      expect(result).to.contain('iVBORw0KGgoAAAANSUhE');
+      expect(result).toContain('iVBORw0KGgoAAAANSUhE');
     });
 
     it('encodes 7bit in short.txt attachment', () => {
-      expect(result).to.contain('Short text.');
+      expect(result).toContain('Short text.');
     });
 
     it('result has 2169 lines', () => {
       // three lines less in generated eml, b/c of different quoted-printable encoding
-      expect(result.split('\n').length).to.eql(2169);
+      expect(result.split('\n').length).toEqual(2169);
     });
 
     it('headers are equal', () => {
       const resultHeader = extractHeader(result);
       const expectedHeader = extractHeader(expectedResult);
-      expect(resultHeader).to.eql(expectedHeader);
+      expect(resultHeader).toEqual(expectedHeader);
     });
 
     it('boundaries are at expected lines', () => {
       const tempLines = result.split(/\r?\n/);
-      expect(tempLines[19]).to.eql('--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B');
-      expect(tempLines[92]).to.eql('--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B');
-      expect(tempLines[112]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
-      expect(tempLines[157]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
-      expect(tempLines[633]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
-      expect(tempLines[698]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
+      expect(tempLines[19]).toEqual('--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B');
+      expect(tempLines[92]).toEqual('--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B');
+      expect(tempLines[112]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
+      expect(tempLines[157]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
+      expect(tempLines[633]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
+      expect(tempLines[698]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
       // from here, offset -1 compared to original because
       // of different quoted-printable encoding
-      expect(tempLines[737]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
-      expect(tempLines[814]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
-      expect(tempLines[2139]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
-      expect(tempLines[2165]).to.eql('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886--');
-      expect(tempLines[2167]).to.eql('--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B--');
+      expect(tempLines[737]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
+      expect(tempLines[814]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
+      expect(tempLines[2139]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886');
+      expect(tempLines[2165]).toEqual('--Apple-Mail=_199BBC0B-37DE-426E-862E-2207565E5886--');
+      expect(tempLines[2167]).toEqual('--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B--');
     });
   });
 
@@ -71,7 +70,7 @@ describe('converter', () => {
     let result: string;
     let expectedResult: string;
 
-    before(async () => {
+    beforeAll(async () => {
       const stream = new MemoryStream();
       await processEmlx(path.join(__dirname, '__testdata/input/Messages/114862.emlx'), stream);
       const buffer = await streamToBuffer(stream);
@@ -81,18 +80,18 @@ describe('converter', () => {
     });
 
     it('result has 61 lines', () => {
-      expect(result.split('\n').length).to.eql(61);
+      expect(result.split('\n').length).toEqual(61);
     });
 
     it('exactly equals the expected result', () => {
-      expect(result).to.eql(expectedResult);
+      expect(result).toEqual(expectedResult);
     });
   });
 
   describe('issue 1', () => {
     // https://github.com/qqilihq/partial-emlx-converter/issues/1
     let result: string;
-    before(async () => {
+    beforeAll(async () => {
       const stream = new MemoryStream();
       await processEmlx(path.join(__dirname, '__testdata/input/Messages/465622.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
@@ -101,7 +100,7 @@ describe('converter', () => {
     });
 
     it('result has more than 2000 lines', () => {
-      expect(result.split('\n').length).to.be.greaterThan(2000);
+      expect(result.split('\n').length).toBeGreaterThan(2000);
     });
   });
 
@@ -114,9 +113,9 @@ describe('converter', () => {
           new MemoryStream(),
           false
         );
-        expect().fail();
+        expect.unreachable();
       } catch (e) {
-        expect((e as Error).message).to.contain('Could not get attachment file');
+        expect((e as Error).message).toContain('Could not get attachment file');
       }
     });
 
@@ -128,15 +127,15 @@ describe('converter', () => {
           stream,
           true
         );
-        expect(messages).to.have.length(4);
-        expect(messages).to.contain('Could not get attachment file (tried short.txt)');
-        expect(messages).to.contain('Could not get attachment file (tried original.doc)');
-        expect(messages).to.contain('Could not get attachment file (tried text.txt)');
-        expect(messages).to.contain('Could not get attachment file (tried image001.png)');
+        expect(messages).toHaveLength(4);
+        expect(messages).toContain('Could not get attachment file (tried short.txt)');
+        expect(messages).toContain('Could not get attachment file (tried original.doc)');
+        expect(messages).toContain('Could not get attachment file (tried text.txt)');
+        expect(messages).toContain('Could not get attachment file (tried image001.png)');
         const buffer = await streamToBuffer(stream);
         writeForDebugging(buffer, '114863.eml');
       } catch {
-        expect().fail();
+        expect.unreachable();
       }
     });
   });
@@ -144,7 +143,7 @@ describe('converter', () => {
   describe('.partial.emlx with attachments without given filename -- #3', () => {
     let result: string;
 
-    before(async () => {
+    beforeAll(async () => {
       const stream = new MemoryStream();
       await processEmlx(path.join(__dirname, '__testdata/input/Messages/114894.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
@@ -153,7 +152,7 @@ describe('converter', () => {
     });
 
     it('encodes base64 in image001.png attachment', () => {
-      expect(result).to.contain('iVBORw0KGgoAAAANSUhE');
+      expect(result).toContain('iVBORw0KGgoAAAANSUhE');
     });
   });
 
@@ -165,7 +164,7 @@ describe('converter', () => {
 
     let result: string;
 
-    before(async () => {
+    beforeAll(async () => {
       const stream = new MemoryStream();
       await processEmlx(path.join(__dirname, '__testdata/input/Messages/114895.partial.emlx'), stream, true);
       const buffer = await streamToBuffer(stream);
@@ -174,14 +173,14 @@ describe('converter', () => {
     });
 
     it('fixes end boundary string with one hyphen to two hyphens', () => {
-      expect(result).to.match(/.*--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B--\s*$/);
+      expect(result).toMatch(/.*--Apple-Mail=_F073CB14-2AA7-40E0-88F6-8C1A8748438B--\s*$/);
     });
   });
 
   describe('.partial.emlx with filename without extension', () => {
     let result: string;
 
-    before(async () => {
+    beforeAll(async () => {
       const stream = new MemoryStream();
       await processEmlx(path.join(__dirname, '__testdata/input/Messages/229417.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
@@ -190,7 +189,7 @@ describe('converter', () => {
     });
 
     it('contains encoded attachment', () => {
-      expect(result).to.contain('iVBORw0KGgoAAAANSUhE');
+      expect(result).toContain('iVBORw0KGgoAAAANSUhE');
     });
   });
 
@@ -205,9 +204,9 @@ describe('converter', () => {
       const buffer = await streamToBuffer(stream);
       const result = buffer.toString('utf8');
       writeForDebugging(buffer, '11507.eml');
-      expect(result).to.match(/^X-Antivirus: avg.*/);
-      expect(result).to.match(/------=_NextPart_7ae48436ccb4c946256817a6c56cb01c--\n\n$/);
-      expect(result.length).to.eql(3685);
+      expect(result).toMatch(/^X-Antivirus: avg.*/);
+      expect(result).toMatch(/------=_NextPart_7ae48436ccb4c946256817a6c56cb01c--\n\n$/);
+      expect(result.length).toEqual(3685);
     });
   });
 
@@ -217,7 +216,7 @@ describe('converter', () => {
       const fileStream = fs.createReadStream(path.join(__dirname, '__testdata/skip-emlx/test-small.txt'));
       const resultStream = fileStream.pipe(new SkipEmlxTransform());
       const buffer = await streamToBuffer(resultStream);
-      expect(buffer.toString('utf8')).to.eql('la\nle\nli');
+      expect(buffer.toString('utf8')).toEqual('la\nle\nli');
     });
 
     it('large file', async () => {
@@ -225,9 +224,9 @@ describe('converter', () => {
       const resultStream = readStream.pipe(new SkipEmlxTransform());
       const buffer = await streamToBuffer(resultStream);
       const result = buffer.toString('utf8');
-      expect(result).to.match(/^ab.*/);
-      expect(result).to.match(/.*bc$/);
-      expect(result.length).to.eql(537723);
+      expect(result).toMatch(/^ab.*/);
+      expect(result).toMatch(/.*bc$/);
+      expect(result.length).toEqual(537723);
     });
   });
 
@@ -235,47 +234,45 @@ describe('converter', () => {
     try {
       await processEmlx(path.join(__dirname, '__testdata/skip-emlx/invalid.emlx'), new MemoryStream());
     } catch (e) {
-      expect((e as Error).message).to.contain('Invalid structure; content did not start with payload length');
+      expect((e as Error).message).toContain('Invalid structure; content did not start with payload length');
     }
   });
 
-  describe('message with Latin 1 encoding -- #17', () => {
+  // the test data is encrypted, see `__testdata/encrypted/readme.md`;
+  // without decrypting it (e.g. on CI or for others), these tests are skipped
+  const latin1TestFile = path.join(__dirname, '__testdata/encrypted/258310/Messages/258310.partial.emlx');
+
+  describe.skipIf(!fs.existsSync(latin1TestFile))('message with Latin 1 encoding -- #17', () => {
     // https://github.com/qqilihq/partial-emlx-converter/issues/17
     let result: string;
     let expectedResult: string;
 
-    before(async function () {
-      const testFile = path.join(__dirname, '__testdata/encrypted/258310/Messages/258310.partial.emlx');
-      if (!fs.existsSync(testFile)) {
-        // https://mochajs.org/#inclusive-tests
-        this.skip();
-      } else {
-        const stream = new MemoryStream();
-        await processEmlx(testFile, stream);
-        const buffer = await streamToBuffer(stream);
-        // nb: deliberately use 'binary' and not 'utf8' here
-        // https://stackoverflow.com/a/40775633/388827
-        result = buffer.toString('binary');
-        writeForDebugging(buffer, '258310.eml');
-        expectedResult = fs.readFileSync(
-          path.join(__dirname, '__testdata/encrypted/258310/expected_results/258310.eml'),
-          'binary'
-        );
-      }
+    beforeAll(async () => {
+      const stream = new MemoryStream();
+      await processEmlx(latin1TestFile, stream);
+      const buffer = await streamToBuffer(stream);
+      // nb: deliberately use 'binary' and not 'utf8' here
+      // https://stackoverflow.com/a/40775633/388827
+      result = buffer.toString('binary');
+      writeForDebugging(buffer, '258310.eml');
+      expectedResult = fs.readFileSync(
+        path.join(__dirname, '__testdata/encrypted/258310/expected_results/258310.eml'),
+        'binary'
+      );
     });
 
     it('properly preserves accented characters', () => {
-      expect(result).to.contain('-------- Message transféré --------');
-      expect(result).to.contain('Délégation');
+      expect(result).toContain('-------- Message transféré --------');
+      expect(result).toContain('Délégation');
     });
 
     it('exactly equals the expected result', () => {
-      expect(result).to.eql(expectedResult);
+      expect(result).toEqual(expectedResult);
     });
   });
 
   it('cannot change EmlxFlagNames, which the flags are decoded with', () => {
-    expect(Object.isFrozen(EmlxFlagNames)).to.be(true);
+    expect(Object.isFrozen(EmlxFlagNames)).toBe(true);
   });
 
   it('parses additional flags', async () => {
@@ -284,12 +281,12 @@ describe('converter', () => {
       new MemoryStream()
     );
 
-    expect(result.flags).length(3);
-    expect(result.flags).contain('read');
-    expect(result.flags).contain('initial');
-    expect(result.flags).contain('notJunk');
+    expect(result.flags).toHaveLength(3);
+    expect(result.flags).toContain('read');
+    expect(result.flags).toContain('initial');
+    expect(result.flags).toContain('notJunk');
 
-    expect(result.plData).eql({
+    expect(result.plData).toEqual({
       color: '000000',
       'date-last-viewed': 1517000482,
       'date-received': 1517000478,
@@ -330,7 +327,7 @@ describe('converter', () => {
 
     it('writes messages as plain lines', async () => {
       await processEmlxs(path.join(__dirname, '__testdata/input'), outputDir, true);
-      expect(written).to.contain('Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)\n');
+      expect(written).toContain('Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)\n');
     });
   });
 
@@ -354,13 +351,13 @@ describe('converter', () => {
     it('is 1 when the conversion fails', () => {
       // contains files with missing attachments, which fail without `--ignoreErrors`
       const result = runCli('convert', path.join(__dirname, '__testdata/input'), outputDir);
-      expect(result.stderr).to.contain('Could not get attachment file');
-      expect(result.status).to.be(1);
+      expect(result.stderr).toContain('Could not get attachment file');
+      expect(result.status).toBe(1);
     });
 
     it('is 0 when the conversion succeeds', () => {
       const result = runCli('convert', '--ignoreErrors', path.join(__dirname, '__testdata/input'), outputDir);
-      expect(result.status).to.be(0);
+      expect(result.status).toBe(0);
     });
   });
 });
