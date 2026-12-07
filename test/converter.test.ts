@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import path from 'path';
-import { EmlxFlagNames, processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter';
+import { EmlxFlagNames, processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter.ts';
 import fs from 'fs';
 import os from 'os';
 import MemoryStream from 'memorystream';
@@ -17,10 +17,13 @@ describe('converter', () => {
 
     beforeAll(async () => {
       const stream = new MemoryStream();
-      await processEmlx(path.join(__dirname, '__testdata/input/Messages/114892.partial.emlx'), stream);
+      await processEmlx(path.join(import.meta.dirname, '__testdata/input/Messages/114892.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
       result = buffer.toString('utf8');
-      expectedResult = fs.readFileSync(path.join(__dirname, '__testdata/expected_results/114892.eml'), 'utf-8');
+      expectedResult = fs.readFileSync(
+        path.join(import.meta.dirname, '__testdata/expected_results/114892.eml'),
+        'utf-8'
+      );
       writeForDebugging(buffer, '114892.eml');
     });
 
@@ -72,10 +75,13 @@ describe('converter', () => {
 
     beforeAll(async () => {
       const stream = new MemoryStream();
-      await processEmlx(path.join(__dirname, '__testdata/input/Messages/114862.emlx'), stream);
+      await processEmlx(path.join(import.meta.dirname, '__testdata/input/Messages/114862.emlx'), stream);
       const buffer = await streamToBuffer(stream);
       result = buffer.toString('utf8');
-      expectedResult = fs.readFileSync(path.join(__dirname, '__testdata/expected_results/114862.eml'), 'utf-8');
+      expectedResult = fs.readFileSync(
+        path.join(import.meta.dirname, '__testdata/expected_results/114862.eml'),
+        'utf-8'
+      );
       writeForDebugging(buffer, '114862.eml');
     });
 
@@ -93,7 +99,7 @@ describe('converter', () => {
     let result: string;
     beforeAll(async () => {
       const stream = new MemoryStream();
-      await processEmlx(path.join(__dirname, '__testdata/input/Messages/465622.partial.emlx'), stream);
+      await processEmlx(path.join(import.meta.dirname, '__testdata/input/Messages/465622.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
       result = buffer.toString('utf8');
       writeForDebugging(buffer, '465622.emlx');
@@ -108,14 +114,18 @@ describe('converter', () => {
     // https://github.com/qqilihq/partial-emlx-converter/issues/3
     it('fails per default', async () => {
       await expect(
-        processEmlx(path.join(__dirname, '__testdata/input/Messages/114893.partial.emlx'), new MemoryStream(), false)
+        processEmlx(
+          path.join(import.meta.dirname, '__testdata/input/Messages/114893.partial.emlx'),
+          new MemoryStream(),
+          false
+        )
       ).rejects.toThrow('Could not get attachment file');
     });
 
     it('does not fail when flag is set', async () => {
       const stream = new MemoryStream();
       const { messages } = await processEmlx(
-        path.join(__dirname, '__testdata/input/Messages/114893.partial.emlx'),
+        path.join(import.meta.dirname, '__testdata/input/Messages/114893.partial.emlx'),
         stream,
         true
       );
@@ -134,7 +144,7 @@ describe('converter', () => {
 
     beforeAll(async () => {
       const stream = new MemoryStream();
-      await processEmlx(path.join(__dirname, '__testdata/input/Messages/114894.partial.emlx'), stream);
+      await processEmlx(path.join(import.meta.dirname, '__testdata/input/Messages/114894.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
       result = buffer.toString('utf8');
       writeForDebugging(buffer, '114894.eml');
@@ -155,7 +165,7 @@ describe('converter', () => {
 
     beforeAll(async () => {
       const stream = new MemoryStream();
-      await processEmlx(path.join(__dirname, '__testdata/input/Messages/114895.partial.emlx'), stream, true);
+      await processEmlx(path.join(import.meta.dirname, '__testdata/input/Messages/114895.partial.emlx'), stream, true);
       const buffer = await streamToBuffer(stream);
       result = buffer.toString('utf8');
       writeForDebugging(buffer, '114895.eml');
@@ -171,7 +181,7 @@ describe('converter', () => {
 
     beforeAll(async () => {
       const stream = new MemoryStream();
-      await processEmlx(path.join(__dirname, '__testdata/input/Messages/229417.partial.emlx'), stream);
+      await processEmlx(path.join(import.meta.dirname, '__testdata/input/Messages/229417.partial.emlx'), stream);
       const buffer = await streamToBuffer(stream);
       result = buffer.toString('utf8');
       writeForDebugging(buffer, '229417.eml');
@@ -189,7 +199,7 @@ describe('converter', () => {
       // but since switching to `mailsplit`,
       // this is handled gracefully
       const stream = new MemoryStream();
-      await processEmlx(path.join(__dirname, '__testdata/input/Messages/11507.emlx'), stream, false);
+      await processEmlx(path.join(import.meta.dirname, '__testdata/input/Messages/11507.emlx'), stream, false);
       const buffer = await streamToBuffer(stream);
       const result = buffer.toString('utf8');
       writeForDebugging(buffer, '11507.eml');
@@ -202,14 +212,14 @@ describe('converter', () => {
   describe('SkipEmlxTransform', () => {
     // https://stackoverflow.com/questions/19906488/convert-stream-into-buffer
     it('small file', async () => {
-      const fileStream = fs.createReadStream(path.join(__dirname, '__testdata/skip-emlx/test-small.txt'));
+      const fileStream = fs.createReadStream(path.join(import.meta.dirname, '__testdata/skip-emlx/test-small.txt'));
       const resultStream = fileStream.pipe(new SkipEmlxTransform());
       const buffer = await streamToBuffer(resultStream);
       expect(buffer.toString('utf8')).toEqual('la\nle\nli');
     });
 
     it('large file', async () => {
-      const readStream = fs.createReadStream(path.join(__dirname, '__testdata/skip-emlx/test-large.txt'));
+      const readStream = fs.createReadStream(path.join(import.meta.dirname, '__testdata/skip-emlx/test-large.txt'));
       const resultStream = readStream.pipe(new SkipEmlxTransform());
       const buffer = await streamToBuffer(resultStream);
       const result = buffer.toString('utf8');
@@ -221,13 +231,13 @@ describe('converter', () => {
 
   it('throws error on invalid structure', async () => {
     await expect(
-      processEmlx(path.join(__dirname, '__testdata/skip-emlx/invalid.emlx'), new MemoryStream())
+      processEmlx(path.join(import.meta.dirname, '__testdata/skip-emlx/invalid.emlx'), new MemoryStream())
     ).rejects.toThrow('Invalid structure; content did not start with payload length');
   });
 
   // the test data is encrypted, see `__testdata/encrypted/readme.md`;
   // without decrypting it (e.g. on CI or for others), these tests are skipped
-  const latin1TestFile = path.join(__dirname, '__testdata/encrypted/258310/Messages/258310.partial.emlx');
+  const latin1TestFile = path.join(import.meta.dirname, '__testdata/encrypted/258310/Messages/258310.partial.emlx');
 
   describe.skipIf(!fs.existsSync(latin1TestFile))('message with Latin 1 encoding -- #17', () => {
     // https://github.com/qqilihq/partial-emlx-converter/issues/17
@@ -243,7 +253,7 @@ describe('converter', () => {
       result = buffer.toString('binary');
       writeForDebugging(buffer, '258310.eml');
       expectedResult = fs.readFileSync(
-        path.join(__dirname, '__testdata/encrypted/258310/expected_results/258310.eml'),
+        path.join(import.meta.dirname, '__testdata/encrypted/258310/expected_results/258310.eml'),
         'binary'
       );
     });
@@ -264,7 +274,7 @@ describe('converter', () => {
 
   it('parses additional flags', async () => {
     const result = await processEmlx(
-      path.join(__dirname, '__testdata/input/Messages/114892.partial.emlx'),
+      path.join(import.meta.dirname, '__testdata/input/Messages/114892.partial.emlx'),
       new MemoryStream()
     );
 
@@ -313,7 +323,7 @@ describe('converter', () => {
     });
 
     it('writes messages as plain lines', async () => {
-      await processEmlxs(path.join(__dirname, '__testdata/input'), outputDir, true);
+      await processEmlxs(path.join(import.meta.dirname, '__testdata/input'), outputDir, true);
       expect(written).toContain('Messages/114893.partial.emlx: Could not get attachment file (tried short.txt)\n');
     });
   });
@@ -330,20 +340,20 @@ describe('converter', () => {
     });
 
     function runCli(...args: string[]) {
-      return spawnSync(process.execPath, ['--require', 'tsx/cjs', path.join(__dirname, 'cli.ts'), ...args], {
+      return spawnSync(process.execPath, [path.join(import.meta.dirname, 'cli.ts'), ...args], {
         encoding: 'utf8'
       });
     }
 
     it('is 1 when the conversion fails', () => {
       // contains files with missing attachments, which fail without `--ignoreErrors`
-      const result = runCli('convert', path.join(__dirname, '__testdata/input'), outputDir);
+      const result = runCli('convert', path.join(import.meta.dirname, '__testdata/input'), outputDir);
       expect(result.stderr).toContain('Could not get attachment file');
       expect(result.status).toBe(1);
     });
 
     it('is 0 when the conversion succeeds', () => {
-      const result = runCli('convert', '--ignoreErrors', path.join(__dirname, '__testdata/input'), outputDir);
+      const result = runCli('convert', '--ignoreErrors', path.join(import.meta.dirname, '__testdata/input'), outputDir);
       expect(result.status).toBe(0);
     });
   });

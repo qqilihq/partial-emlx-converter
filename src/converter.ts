@@ -5,12 +5,12 @@ import path from 'path';
 import ProgressBar from 'progress';
 import util from 'util';
 import { Command, Option } from 'commander';
-import { parse as parsePlist, PlistObject } from 'plist';
+import plist, { type PlistObject } from 'plist';
 import { ImapFlow } from 'imapflow';
 
 // @ts-ignore
 import { Splitter, Joiner, Rewriter } from 'mailsplit';
-import { Transform, TransformCallback, pipeline, Writable } from 'stream';
+import { Transform, type TransformCallback, pipeline, Writable } from 'stream';
 import Debug from 'debug';
 
 const debug = Debug('converter');
@@ -388,7 +388,7 @@ export class SkipEmlxTransform extends Transform {
     // we parse & process the trailing plist data from the emlx file
     const plistDict = Buffer.concat(this.plistChunks).toString('utf8');
     try {
-      this.plData = parsePlist(plistDict) as PlistObject;
+      this.plData = plist.parse(plistDict) as PlistObject;
 
       // the flags are documented here: https://docs.fileformat.com/email/emlx/
       const flagsVal = this.plData['flags'] as number;

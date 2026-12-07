@@ -66,7 +66,7 @@ You can also use `--skipDeleted` to skip messages marked as deleted in the emlx 
 With the IMAP import, additional context information (IMAP Flags / received timestamps) from the .emlx attached plist object is used.
 
 ```shell
-$ ./bin/partial-emlx-converter imapImport --help
+$ partial-emlx-converter imapImport --help
 Usage: partial-emlx-converter imapImport [options] <input_directory>
 
 Import mails from emlx to IMAP server
@@ -95,6 +95,10 @@ $ yarn
 $ yarn test
 $ yarn build
 ```
+
+Developing needs Node.js 22.18 or newer, because the tests run the CLI from its TypeScript sources, which Node.js runs directly from that version on. The package itself supports Node.js 20.19 or newer.
+
+`@types/node` is deliberately held at the oldest Node.js version the package supports (see `engines` in `package.json`), so that the code cannot use an API that is missing there. Raise it only together with `engines`.
 
 ## Releasing to NPM
 
