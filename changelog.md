@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 * Minimum Node.js version raised from 10 to 20
+* The package declares an `exports` map, so only its main entry and `package.json` can be imported. Imports of other files, such as `partial-emlx-converter/dist/converter`, fail with `ERR_PACKAGE_PATH_NOT_EXPORTED`
+* `EmlxFlagNames` is frozen. It was read-only for TypeScript only, so changing it changed how the flags of every following message were decoded; it now throws in strict mode
 
 ### Removed
 * The `postinstall` script, and with it the `patch-package` and `postinstall-postinstall` dependencies

@@ -313,7 +313,9 @@ function stripExtension(fileName: string): string {
   return fileName.replace(/\..*/, '');
 }
 
-export const EmlxFlagNames = [
+// frozen, because `as const` makes it read-only for TypeScript only, and
+// the converter reads this very array to decode the flags
+export const EmlxFlagNames = Object.freeze([
   'read', // 0
   'deleted',
   'answered',
@@ -327,7 +329,7 @@ export const EmlxFlagNames = [
   'signed', // 23
   'junk',
   'notJunk'
-] as const;
+] as const);
 
 export type EmlxFlags = (typeof EmlxFlagNames)[number];
 
