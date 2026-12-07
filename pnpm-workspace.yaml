@@ -1,5 +1,0 @@
-peerDependencyRules:
-  allowedVersions:
-    # @types/node is held at the oldest Node.js version the package supports
-    # (see the readme); Vitest's types compile with it nonetheless
-    vitest>@types/node: '20'

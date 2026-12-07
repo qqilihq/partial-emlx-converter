@@ -25,7 +25,7 @@ I would like to make this script available in the Homebrew core repository as we
 
 ### With npm
 
-The script needs [Node.js](https://nodejs.org/en/) 20.19 or newer (22.12 or newer on the 22 line). Install it globally with [npm](https://www.npmjs.com):
+The script needs [Node.js](https://nodejs.org/en/) 22.12 or newer. Install it globally with [npm](https://www.npmjs.com):
 
 ```shell
 $ npm install --global partial-emlx-converter
