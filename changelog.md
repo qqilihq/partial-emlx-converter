@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
-* Minimum Node.js version updated from 10 to 18
+* Minimum Node.js version raised from 10 to 20
 
 ### Removed
 * The `postinstall` script, and with it the `patch-package` and `postinstall-postinstall` dependencies
@@ -17,7 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Crash with `TypeError: this.stream.clearLine is not a function` when a message was reported while stderr was not a terminal (redirected to a file or a pipe). The fix for this was a patch to `progress` applied in the `postinstall` script, which current npm versions do not run for dependencies by default, so installed copies never had it
 * The CLI exited with status 0 when the conversion or import failed; it now exits with 1
 
-## [3.1.0] – 2025-02-17
+## [3.1.0] - 2025-02-17
 
 ### Added
 * Add new `imapImport` mode which allows importing `.emlx` files directly to an IMAP server (thank you to [marvkis](https://github.com/marvkis) for the [contribution](https://github.com/qqilihq/partial-emlx-converter/pull/44)!)
@@ -26,28 +26,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 * Use `commander` for CLI parsing (thank you to [marvkis](https://github.com/marvkis) for the [contribution](https://github.com/qqilihq/partial-emlx-converter/pull/44)!)
 
-## [3.0.4] – 2023-01-06
+## [3.0.4] - 2023-01-06
 
 ### Fixed
 * Update mailsplit to avoid [error on Node 18](https://github.com/andris9/mailsplit/pull/16)
 
-## [3.0.3] – 2022-01-02
+## [3.0.3] - 2022-01-02
 
 ### Fixed
 * Prevent `TypeError: this.stream.clearLine is not a function` (see [#29](https://github.com/qqilihq/partial-emlx-converter/issues/29))
 
-## [3.0.2] – 2020-12-30
+## [3.0.2] - 2020-12-30
 
 ### Fixed
 * Filename in `bin` section in `package.json`
 * Buffer offsets when fixing boundary strings
 
-## [3.0.1] – 2020-12-30
+## [3.0.1] - 2020-12-30
 
 ### Changed
 * Use dedicated `bin` directory for CLI
 
-## [3.0.0] – 2020-12-30
+## [3.0.0] - 2020-12-30
 
 ### Fixed
 * Ensure compatibility with various encodings (see [#17](https://github.com/qqilihq/partial-emlx-converter/issues/17))
@@ -56,9 +56,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 * Replaced individual libs (`content-disposition`, `content-type`, `eml-format]`, `libqp`, `rfc2047`) with [`mailsplit`](https://github.com/andris9/mailsplit) and completely rewrite conversion logic
 
 
-## [2.0.1] – 2019-05-16
-## [2.0.0] – 2019-05-05
-## [1.3.1] – 2019-03-30
-## [1.3.0] – 2019-03-24
-## [1.2.0] – 2019-03-24
-## [1.1.0] – 2019-03-24
+## [2.0.1] - 2019-05-16
+## [2.0.0] - 2019-05-05
+## [1.3.1] - 2019-03-30
+## [1.3.0] - 2019-03-24
+## [1.2.0] - 2019-03-24
+## [1.1.0] - 2019-03-24
+
+[Unreleased]: https://github.com/qqilihq/partial-emlx-converter/compare/v3.1.0...HEAD
+[3.1.0]: https://github.com/qqilihq/partial-emlx-converter/compare/v3.0.4...v3.1.0
+[3.0.4]: https://github.com/qqilihq/partial-emlx-converter/compare/v3.0.3...v3.0.4
+[3.0.3]: https://github.com/qqilihq/partial-emlx-converter/compare/v3.0.2...v3.0.3
+[3.0.2]: https://github.com/qqilihq/partial-emlx-converter/compare/v3.0.1...v3.0.2
+[3.0.1]: https://github.com/qqilihq/partial-emlx-converter/compare/v3.0.0...v3.0.1
+[3.0.0]: https://github.com/qqilihq/partial-emlx-converter/compare/v2.0.1...v3.0.0
+[2.0.1]: https://github.com/qqilihq/partial-emlx-converter/compare/v2.0.0...v2.0.1
+[2.0.0]: https://github.com/qqilihq/partial-emlx-converter/compare/v1.3.1...v2.0.0
+[1.3.1]: https://github.com/qqilihq/partial-emlx-converter/compare/v1.3.0...v1.3.1
+[1.3.0]: https://github.com/qqilihq/partial-emlx-converter/compare/v1.2.0...v1.3.0
+[1.2.0]: https://github.com/qqilihq/partial-emlx-converter/compare/v1.1.0...v1.2.0
+[1.1.0]: https://github.com/qqilihq/partial-emlx-converter/releases/tag/v1.1.0
