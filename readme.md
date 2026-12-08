@@ -1,11 +1,10 @@
-📧 .emlx and .partial.emlx to .eml converter
-============================================
+# 📧 .emlx and .partial.emlx to .eml converter
 
 [![Actions Status](https://github.com/qqilihq/partial-emlx-converter/workflows/CI/badge.svg)](https://github.com/qqilihq/partial-emlx-converter/actions)
 [![codecov](https://codecov.io/gh/qqilihq/partial-emlx-converter/branch/master/graph/badge.svg)](https://codecov.io/gh/qqilihq/partial-emlx-converter)
 [![npm version](https://badge.fury.io/js/partial-emlx-converter.svg)](https://badge.fury.io/js/partial-emlx-converter)
 
-This script converts `.emlx` and `.partial.emlx` files written by Apple’s [Mail.app](https://en.wikipedia.org/wiki/Mail_(Apple)) into fully self-contained, “stand alone” `.eml` files which can be imported and opened by a great variety of email applications (Mail.app, Thunderbird, …).
+This script converts `.emlx` and `.partial.emlx` files written by Apple’s [Mail.app](<https://en.wikipedia.org/wiki/Mail_(Apple)>) into fully self-contained, “stand alone” `.eml` files which can be imported and opened by a great variety of email applications (Mail.app, Thunderbird, …).
 
 Apple uses these formats for internal storage (see `~/Library/Mail/Vx`), and under normal circumstances you will not come in contact with those files. Unfortunately, one of my IMAP mailboxes went out of service and I was not able to copy all the messages to a different account with Mail.app, even though all mails and attachments were there (see [here](https://apple.stackexchange.com/questions/312942/recovering-emails-from-defunct-imap-account) for the story).
 
@@ -136,10 +135,11 @@ The number `2945` denotes, that the actual `.eml` payload is 2945 characters lon
 At the end, these files contain an XML [property list](https://en.wikipedia.org/wiki/Property_list) epilogue, which holds some Mail.app-specific meta data. Using the given character length at the file’s beginning, this epilogue can be stripped away easily and an `.eml` file can be created.
 
 **Edit:** Later, I found those additional sources, which basically confirm my findings:
-* [Patching .emlx files](https://taoofmac.com/space/blog/2008/03/03/2211)
-* [emlx.py](https://gist.github.com/karlcow/5276813)
-* [emlx flags?](https://www.jwz.org/blog/2005/07/emlx-flags/)
-* [Documentation on Apple Mail's .emlx data structure(s) (for conversion purposes)?](https://stackoverflow.com/questions/884440/documentation-on-apple-mails-emlx-data-structures-for-conversion-purposes)
+
+- [Patching .emlx files](https://taoofmac.com/space/blog/2008/03/03/2211)
+- [emlx.py](https://gist.github.com/karlcow/5276813)
+- [emlx flags?](https://www.jwz.org/blog/2005/07/emlx-flags/)
+- [Documentation on Apple Mail's .emlx data structure(s) (for conversion purposes)?](https://stackoverflow.com/questions/884440/documentation-on-apple-mails-emlx-data-structures-for-conversion-purposes)
 
 ### .partial.emlx
 
@@ -170,17 +170,17 @@ To convert a `.partial.emlx` file into an `.eml` file, the separated attachments
 
 Without the following modules I would probably be still working on this script (or have given up on the way). Thank you for saving me so much time!
 
-* [mailsplit](https://github.com/andris9/mailsplit)
+- [mailsplit](https://github.com/andris9/mailsplit)
 
 Beside that, here are some resources which I found very helpful during development:
 
-* [Test Cases for HTTP Content-Disposition header field (RFC 6266) and the Encodings defined in RFCs 2047, 2231 and 5987](http://test.greenbytes.de/tech/tc2231/)
-* [The Content-Transfer-Encoding Header Field](https://www.w3.org/Protocols/rfc1341/5_Content-Transfer-Encoding.html)
+- [Test Cases for HTTP Content-Disposition header field (RFC 6266) and the Encodings defined in RFCs 2047, 2231 and 5987](http://test.greenbytes.de/tech/tc2231/)
+- [The Content-Transfer-Encoding Header Field](https://www.w3.org/Protocols/rfc1341/5_Content-Transfer-Encoding.html)
 
 ## Contributing
 
 Pull requests are very welcome and I highly appreciate any [contributions](https://github.com/qqilihq/partial-emlx-converter/graphs/contributors). Feel free to discuss bugs or new features by opening a new issue. In case you submit any bug fixes, please provide corresponding test cases and make sure that existing tests do not break.
 
-- - -
+---
 
 Copyright (c) 2018 – 2025 Philipp Katz
