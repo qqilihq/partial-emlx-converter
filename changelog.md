@@ -28,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The published package contained `eslint.config.js`
 - TypeScript projects without `skipLibCheck` failed to compile with `TS7016: Could not find a declaration file for module 'plist'`, unless they installed `@types/plist` themselves. The types of the property list are now declared by this package and exported as `PlistObject` and `PlistValue`
 - An input directory which does not exist, or a file given as the input directory, ended the conversion as a success without converting anything. It is now reported as an error, and the IMAP import checks it before connecting
+- The `--port` option of `imapImport` had no effect: the import connected to port 993, or 143 with `--tls no`. A value which is not a port number is now rejected
 
 ## [3.1.0] - 2025-02-17
 
