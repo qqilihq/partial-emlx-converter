@@ -1,19 +1,15 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import eslintConfigPrettier from 'eslint-config-prettier';
-import eslintPluginPrettier from 'eslint-plugin-prettier';
 
 export default tseslint.config(
   {
-    ignores: ['bin/**', 'dist/**', 'coverage/**']
+    ignores: ['dist/**', 'coverage/**']
   },
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   eslintConfigPrettier,
   {
-    plugins: {
-      prettier: eslintPluginPrettier
-    },
     languageOptions: {
       ecmaVersion: 2022,
       parserOptions: {
@@ -22,8 +18,6 @@ export default tseslint.config(
       }
     },
     rules: {
-      'prettier/prettier': 'error',
-      semi: ['error', 'always'],
       '@typescript-eslint/no-use-before-define': 'off',
       '@typescript-eslint/no-floating-promises': ['error', { ignoreVoid: true }],
       '@typescript-eslint/ban-ts-comment': 'off',

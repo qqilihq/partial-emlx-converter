@@ -39,8 +39,9 @@
   "scripts": {
     "build": "tsc --project tsconfig.build.json",
     "test": "vitest run --coverage",
-    "lint": "pnpm run lint:eslint && pnpm run lint:types && pnpm run lint:changelog",
+    "lint": "pnpm run lint:eslint && pnpm run lint:format && pnpm run lint:types && pnpm run lint:changelog",
     "lint:eslint": "eslint ./src ./test",
+    "lint:format": "prettier --check .",
     "lint:types": "tsc --noEmit",
     "lint:changelog": "changelog-keeper lint",
     "clean": "node -e \"['coverage','dist'].forEach(d=>require('fs').rmSync(d,{recursive:true,force:true}))\"",
@@ -65,7 +66,6 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.2.1",
     "eslint-config-prettier": "^10.1.8",
-    "eslint-plugin-prettier": "^5.5.5",
     "memorystream": "^0.3.1",
     "prettier": "^3.8.3",
     "typescript": "^5.9.3",
