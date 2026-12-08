@@ -2,6 +2,8 @@
   "compilerOptions": {
     "target": "ES2022",
     "lib": ["ES2022"],
+    // TypeScript 6 no longer includes every installed @types package by itself
+    "types": ["node"],
     "module": "nodenext",
     // Emit imports and exports as written; type-only imports must say so.
     "verbatimModuleSyntax": true,
@@ -9,6 +11,9 @@
     "rewriteRelativeImportExtensions": true,
     // Only syntax that Node.js can strip, so the sources run without a build.
     "erasableSyntaxOnly": true,
+    // for eslint.config.mjs, in `include`; checkJs, as allowJs alone only parses it
+    "allowJs": true,
+    "checkJs": true,
     "esModuleInterop": true,
     "declaration": true,
     "outDir": "./dist",
@@ -24,5 +29,5 @@
     // recommended for new projects, but costly to enable on existing code
     // "exactOptionalPropertyTypes": true
   },
-  "include": ["src", "test", "vitest.config.ts"]
+  "include": ["src", "test", "eslint.config.mjs", "vitest.config.ts"]
 }
