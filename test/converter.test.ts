@@ -328,6 +328,34 @@ describe('converter', () => {
     });
   });
 
+  describe('processEmlxs finding the files', () => {
+    let inputDir: string;
+    let outputDir: string;
+
+    beforeEach(() => {
+      inputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'partial-emlx-converter-'));
+      outputDir = fs.mkdtempSync(path.join(os.tmpdir(), 'partial-emlx-converter-'));
+      const message = path.join(import.meta.dirname, '__testdata/input/Messages/114862.emlx');
+      fs.mkdirSync(path.join(inputDir, 'Messages'));
+      fs.mkdirSync(path.join(inputDir, '.hidden'));
+      fs.copyFileSync(message, path.join(inputDir, 'Messages/1.emlx'));
+      fs.copyFileSync(message, path.join(inputDir, 'Messages/.2.emlx'));
+      fs.copyFileSync(message, path.join(inputDir, '.hidden/3.emlx'));
+      // a loop, which must not be followed
+      fs.symlinkSync('..', path.join(inputDir, 'Messages/loop'));
+    });
+
+    afterEach(() => {
+      fs.rmSync(inputDir, { recursive: true, force: true });
+      fs.rmSync(outputDir, { recursive: true, force: true });
+    });
+
+    it('skips names starting with a dot, and does not follow links to directories', async () => {
+      await processEmlxs(inputDir, outputDir);
+      expect(fs.readdirSync(outputDir)).toEqual(['1.eml']);
+    });
+  });
+
   describe('CLI exit code', () => {
     let outputDir: string;
 

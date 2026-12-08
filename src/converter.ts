@@ -1,5 +1,4 @@
 import fs from 'node:fs';
-import { glob } from 'glob';
 import path from 'node:path';
 import ProgressBar from 'progress';
 import util from 'node:util';
@@ -29,15 +28,42 @@ class DeletedMessageError extends Error {
 }
 
 async function setupEnv(inputDir: string) {
-  // glob finds nothing in a directory which does not exist, which would
-  // end the conversion as a success without having converted anything
+  // checked first, so that the error names the input directory
   const stats = await fs.promises.stat(inputDir).catch(() => undefined);
   if (!stats?.isDirectory()) {
     throw new Error(`Input directory not found: ${inputDir}`);
   }
-  const files = await glob('**/*.emlx', { cwd: inputDir });
+  const files = await findEmlxFiles(inputDir);
   const bar = createProgressBar(files.length);
   return { files, bar };
+}
+
+/**
+ * The paths of the `.emlx` and `.partial.emlx` files in the directory and
+ * its subdirectories, relative to it and sorted. As the `glob` package did
+ * before, it leaves out names which start with a dot and does not descend into
+ * symbolic links to directories (which could form a loop), but includes
+ * symbolic links to files.
+ */
+async function findEmlxFiles(directory: string): Promise<string[]> {
+  // one list for the whole walk: spreading a subdirectory's files into it,
+  // as push(...files), fails with a RangeError for a few 100,000 of them
+  const files: string[] = [];
+  async function walk(subdirectory: string) {
+    for (const entry of await fs.promises.readdir(path.join(directory, subdirectory), { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) {
+        continue;
+      }
+      const entryPath = path.join(subdirectory, entry.name);
+      if (entry.isDirectory()) {
+        await walk(entryPath);
+      } else if (entry.name.endsWith('.emlx') && (entry.isFile() || entry.isSymbolicLink())) {
+        files.push(entryPath);
+      }
+    }
+  }
+  await walk('');
+  return files.sort();
 }
 
 /**
