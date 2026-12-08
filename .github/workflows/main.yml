@@ -6,24 +6,24 @@ env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
 jobs:
+  # lint, test and build on the Node.js version pinned for development
   build:
     runs-on: ubuntu-latest
     steps:
-      # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v4
 
-      - name: Setup Node.js environment
-        uses: actions/setup-node@v4
+      # installs pnpm as given by `packageManager`, and Node.js as given by
+      # `devEngines.runtime` in package.json
+      - uses: pnpm/setup@v3
         with:
-          node-version: 24
+          cache: true
 
       - name: Lint, test, and build
         run: |
-          npm install -g yarn
-          yarn install
-          yarn lint
-          yarn test
-          yarn build
+          pnpm install --frozen-lockfile
+          pnpm run lint
+          pnpm test
+          pnpm run build
 
       - uses: codecov/codecov-action@v5
         with:
@@ -31,3 +31,59 @@ jobs:
           fail_ci_if_error: true
         env:
           CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
+
+  # the tests on other Node.js versions; Vitest needs 22.12 or newer, and the
+  # tests run the CLI from its TypeScript sources, which needs 22.18
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [22, 26]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/setup@v3
+        with:
+          runtime: node@${{ matrix.node-version }}
+          cache: true
+
+      # --no-runtime leaves out the Node.js pinned in `devEngines.runtime`,
+      # so that pnpm runs the scripts with the one set up for the matrix;
+      # the check fails the job if it does not
+      - name: Test
+        run: |
+          pnpm install --frozen-lockfile --no-runtime
+          pnpm exec node --eval 'if (!process.version.startsWith("v${{ matrix.node-version }}.")) throw new Error(`running on ${process.version}`)'
+          pnpm test
+
+  # the package as its users get it, on the oldest supported Node.js versions,
+  # which the development tools do not support: installed with npm, and used
+  # with plain `node`
+  package:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node-version: [20.19.0, 22.12.0]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+
+      - name: Build and pack
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+          pnpm pack --pack-destination "$RUNNER_TEMP"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Install and use the package
+        run: |
+          test "$(node --version)" = "v${{ matrix.node-version }}"
+          test/package-smoke.sh "$RUNNER_TEMP"/partial-emlx-converter-*.tgz
