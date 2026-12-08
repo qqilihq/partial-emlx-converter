@@ -1,14 +1,14 @@
-import fs from 'fs';
+import fs from 'node:fs';
 import { glob } from 'glob';
-import stream from 'stream';
-import path from 'path';
+import path from 'node:path';
 import ProgressBar from 'progress';
-import util from 'util';
+import util from 'node:util';
 import plist from 'plist';
 import { ImapFlow } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
-import { Transform, type TransformCallback, pipeline, Writable } from 'stream';
+import { Transform, type TransformCallback, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 const debug = util.debuglog('converter');
 
@@ -125,16 +125,16 @@ export async function imapImport(
     for (const file of files) {
       bar.tick({ file });
       try {
-        let writeStream: stream.Writable;
+        let writeStream: Writable;
         const writeStreamCollector = new Promise<Buffer>(resolve => {
-          writeStream = new (class extends stream.Writable {
+          writeStream = new (class extends Writable {
             // _write(chunk: any, encoding: string, callback: (error?: Error | null) => void): void;
             _buf: Buffer[] = [];
-            _write(chunk: Buffer, _encoding: string, callback: (error?: Error | null) => void): void {
+            override _write(chunk: Buffer, _encoding: string, callback: (error?: Error | null) => void): void {
               this._buf.push(chunk);
               callback();
             }
-            _final(callback: (error?: Error | null) => void): void {
+            override _final(callback: (error?: Error | null) => void): void {
               resolve(Buffer.concat(this._buf));
               callback();
             }
@@ -197,11 +197,14 @@ const appleContentLengthHeader = 'X-Apple-Content-Length';
  * Process a single .emlx or .partial.emlx file.
  *
  * @param emlxFile Path to the file.
- * @param resultStream The stream to which to write the result.
- * @param ignoreErrors `true` to suppress throwing errors
- * (e.g. when attachment is missing). In this case, the
- * result array will contain a list of errors.
- * @returns List of error messages (when `ignoreErrors` was enabled)
+ * @param resultStream The stream to which to write the result as `.eml`.
+ * @param ignoreErrors `true` to report a missing attachment in `messages`
+ * instead of rejecting.
+ * @param skipDeleted `true` to reject with an error whose message is
+ * `DELETED` when the message is marked as deleted.
+ * @returns `messages`: the errors which `ignoreErrors` suppressed;
+ * `flags`: the message's flags, such as `read` or `flagged`; `plData`: the
+ * property list at the end of the file, empty when it cannot be parsed.
  */
 export async function processEmlx(
   emlxFile: string,
@@ -237,14 +240,7 @@ export async function processEmlx(
     });
   });
   const emlxTransform = new SkipEmlxTransform(skipDeleted);
-  await util.promisify(pipeline)(
-    fs.createReadStream(emlxFile),
-    emlxTransform,
-    new Splitter(),
-    rewriter,
-    new Joiner(),
-    resultStream
-  );
+  await pipeline(fs.createReadStream(emlxFile), emlxTransform, new Splitter(), rewriter, new Joiner(), resultStream);
   return { messages: messages, flags: emlxTransform.flags, plData: emlxTransform.plData };
 }
 
@@ -315,7 +311,7 @@ async function getFilenameFromFileSystem(pathToDirectory: string): Promise<strin
       );
       return null;
     } else {
-      return files[0];
+      return files[0] ?? null;
     }
   } catch {
     debug(`Couldn’t read attachments in '${pathToDirectory}'`);
@@ -363,12 +359,12 @@ export class SkipEmlxTransform extends Transform {
     this.skipDeleted = skipDeleted;
   }
 
-  _transform(chunk: Buffer, _encoding: string, callback: TransformCallback): void {
+  override _transform(chunk: Buffer, _encoding: string, callback: TransformCallback): void {
     let offset: number;
     let length: number;
     if (!this.bytesToRead) {
       const payloadLengthMatch = /^(\d+)\s+/.exec(chunk.toString('utf8'));
-      if (!payloadLengthMatch) {
+      if (!payloadLengthMatch?.[1]) {
         // XXX first chunk could theoretically be smaller,
         // then we’d need to buffer the chunks until the
         // first linebreak -- seems unlikely though.
@@ -398,7 +394,7 @@ export class SkipEmlxTransform extends Transform {
     callback(undefined, slicedChunk);
   }
 
-  _flush(callback: TransformCallback): void {
+  override _flush(callback: TransformCallback): void {
     // we parse & process the trailing plist data from the emlx file
     const plistDict = Buffer.concat(this.plistChunks).toString('utf8');
     try {
