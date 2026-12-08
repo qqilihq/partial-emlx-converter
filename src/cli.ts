@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { Command, Option } from 'commander';
+import { Command, InvalidArgumentError, Option } from 'commander';
 import { imapImport, processEmlxs } from './converter.ts';
 
 function processCli(): void {
@@ -20,7 +20,7 @@ function processCli(): void {
   program
     .command('imapImport')
     .description('Import mails from emlx to IMAP server')
-    .option('-p,--port <port_number>', 'IMAP port', parseInt, 993)
+    .option('-p,--port <port_number>', 'IMAP port', parsePort, 993)
     .requiredOption('-u,--user <username>', 'User for IMAP authentication')
     .addOption(
       new Option('--pass <password>', 'Password for IMAP authentication').makeOptionMandatory(true).env('IMAP_PASS')
@@ -38,6 +38,18 @@ function processCli(): void {
     });
 
   program.parse(process.argv);
+}
+
+/**
+ * Not `parseInt` itself: commander passes the previous value as a second
+ * argument, which `parseInt` takes as the radix, and returns `NaN`.
+ */
+function parsePort(value: string): number {
+  const port = Number(value);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new InvalidArgumentError('Not a port number.');
+  }
+  return port;
 }
 
 function fail(err: unknown): void {

@@ -379,6 +379,27 @@ describe('converter', () => {
       expect(result.stderr).toContain('Input directory not found');
       expect(result.status).toBe(1);
     });
+
+    it('connects the IMAP import to the given port', () => {
+      // nothing listens on port 9 (discard), so the connection is refused
+      const result = runCli(
+        'imapImport',
+        ...['--user', 'user', '--pass', 'pass', '--host', '127.0.0.1', '--port', '9', '--tls', 'no'],
+        path.join(import.meta.dirname, '__testdata/input')
+      );
+      expect(result.stderr).toContain('ECONNREFUSED 127.0.0.1:9\n');
+      expect(result.status).toBe(1);
+    });
+
+    it('is 1 for the IMAP import when the port is not a number', () => {
+      const result = runCli(
+        'imapImport',
+        ...['--user', 'user', '--pass', 'pass', '--host', '127.0.0.1', '--port', 'imap'],
+        path.join(import.meta.dirname, '__testdata/input')
+      );
+      expect(result.stderr).toContain('Not a port number.');
+      expect(result.status).toBe(1);
+    });
   });
 });
 

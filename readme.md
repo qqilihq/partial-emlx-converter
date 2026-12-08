@@ -96,6 +96,13 @@ $ pnpm test
 $ pnpm run build
 ```
 
+The tests of the `imapImport` mode need an IMAP server, and are skipped without one. They run against [GreenMail](https://greenmail-mail-test.github.io/greenmail/), which accepts any user and password:
+
+```shell
+$ docker run --rm -p 3143:3143 greenmail/standalone:2.1.17
+$ IMAP_TEST_HOST=127.0.0.1 pnpm test
+```
+
 `@types/node` is deliberately held at the oldest Node.js version the package supports (see `engines` in `package.json`), so that the code cannot use an API that is missing there. Raise it only together with `engines`.
 
 ## Releasing to npm
