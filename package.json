@@ -66,6 +66,7 @@
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.2.1",
     "eslint-config-prettier": "^10.1.8",
+    "eslint-plugin-n": "^18.6.0",
     "memorystream": "^0.3.1",
     "prettier": "^3.8.3",
     "typescript": "^5.9.3",

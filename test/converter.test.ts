@@ -1,11 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import path from 'path';
+import path from 'node:path';
 import { EmlxFlagNames, processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter.ts';
-import fs from 'fs';
-import os from 'os';
+import fs from 'node:fs';
+import os from 'node:os';
 import MemoryStream from 'memorystream';
-import { Readable } from 'stream';
-import { spawnSync } from 'child_process';
+import { Readable } from 'node:stream';
+import { spawnSync } from 'node:child_process';
 
 /** enable to write results to home dir. */
 const debug = false;

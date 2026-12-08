@@ -1,14 +1,14 @@
-import fs from 'fs';
+import fs from 'node:fs';
 import { glob } from 'glob';
-import stream from 'stream';
-import path from 'path';
+import stream from 'node:stream';
+import path from 'node:path';
 import ProgressBar from 'progress';
-import util from 'util';
+import util from 'node:util';
 import plist from 'plist';
 import { ImapFlow } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
-import { Transform, type TransformCallback, pipeline, Writable } from 'stream';
+import { Transform, type TransformCallback, pipeline, Writable } from 'node:stream';
 
 const debug = util.debuglog('converter');
 
