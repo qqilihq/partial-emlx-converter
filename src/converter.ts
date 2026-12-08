@@ -130,11 +130,11 @@ export async function imapImport(
           writeStream = new (class extends stream.Writable {
             // _write(chunk: any, encoding: string, callback: (error?: Error | null) => void): void;
             _buf: Buffer[] = [];
-            _write(chunk: Buffer, _encoding: string, callback: (error?: Error | null) => void): void {
+            override _write(chunk: Buffer, _encoding: string, callback: (error?: Error | null) => void): void {
               this._buf.push(chunk);
               callback();
             }
-            _final(callback: (error?: Error | null) => void): void {
+            override _final(callback: (error?: Error | null) => void): void {
               resolve(Buffer.concat(this._buf));
               callback();
             }
@@ -315,7 +315,7 @@ async function getFilenameFromFileSystem(pathToDirectory: string): Promise<strin
       );
       return null;
     } else {
-      return files[0];
+      return files[0] ?? null;
     }
   } catch {
     debug(`Couldn’t read attachments in '${pathToDirectory}'`);
@@ -363,12 +363,12 @@ export class SkipEmlxTransform extends Transform {
     this.skipDeleted = skipDeleted;
   }
 
-  _transform(chunk: Buffer, _encoding: string, callback: TransformCallback): void {
+  override _transform(chunk: Buffer, _encoding: string, callback: TransformCallback): void {
     let offset: number;
     let length: number;
     if (!this.bytesToRead) {
       const payloadLengthMatch = /^(\d+)\s+/.exec(chunk.toString('utf8'));
-      if (!payloadLengthMatch) {
+      if (!payloadLengthMatch?.[1]) {
         // XXX first chunk could theoretically be smaller,
         // then we’d need to buffer the chunks until the
         // first linebreak -- seems unlikely though.
@@ -398,7 +398,7 @@ export class SkipEmlxTransform extends Transform {
     callback(undefined, slicedChunk);
   }
 
-  _flush(callback: TransformCallback): void {
+  override _flush(callback: TransformCallback): void {
     // we parse & process the trailing plist data from the emlx file
     const plistDict = Buffer.concat(this.plistChunks).toString('utf8');
     try {
