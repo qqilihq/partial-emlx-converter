@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import ProgressBar from 'progress';
 import util from 'node:util';
-import plist from 'plist';
+import { parse as parsePlist } from 'plist';
 import { ImapFlow } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
@@ -11,11 +11,9 @@ import { pipeline } from 'node:stream/promises';
 
 const debug = util.debuglog('converter');
 
-// The types of the property list at the end of an `.emlx` file, with the
-// same structure as in `@types/plist`. Declared here rather than imported,
-// so that the published types do not need `@types/plist`, which is only a
-// development dependency.
-export type PlistValue = string | number | boolean | Date | Buffer | PlistObject | readonly PlistValue[];
+// The types of the property list at the end of an `.emlx` file: those of
+// `plist`, but read-only, and with a name for the dictionary.
+export type PlistValue = string | number | boolean | Date | Uint8Array | PlistObject | readonly PlistValue[];
 export interface PlistObject {
   readonly [x: string]: PlistValue;
 }
@@ -420,7 +418,7 @@ export class SkipEmlxTransform extends Transform {
     // we parse & process the trailing plist data from the emlx file
     const plistDict = Buffer.concat(this.plistChunks).toString('utf8');
     try {
-      this.plData = plist.parse(plistDict) as PlistObject;
+      this.plData = parsePlist(plistDict) as PlistObject;
 
       // the flags are documented here: https://docs.fileformat.com/email/emlx/
       const flagsVal = this.plData['flags'] as number;

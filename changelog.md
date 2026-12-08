@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `EmlxFlagNames` is frozen. It was read-only for TypeScript only, so changing it changed how the flags of every following message were decoded; it now throws in strict mode
 - The package is an ES module. CommonJS code can still `require()` it on the supported Node.js versions (on 22.12, Node.js prints an `ExperimentalWarning` for this). TypeScript code compiled to CommonJS needs `"module": "nodenext"` to import it
 - Debug output is enabled with `NODE_DEBUG=converter` instead of `DEBUG=converter`, as the package uses Node.js’s `util.debuglog` instead of the `debug` package
+- Updated `plist` from 3 to 5. Its `data` values are `Uint8Array`s rather than `Buffer`s, so `PlistValue` names `Uint8Array` instead of `Buffer`
 - Replaced `mailsplit`, which was renamed and is deprecated, with `@zone-eu/mailsplit` 5.4.31. Quoted-printable text in the converted messages may be wrapped at different positions; the decoded content is the same
 
 ### Removed
