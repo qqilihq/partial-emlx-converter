@@ -9,6 +9,12 @@ jobs:
   # lint, test and build on the Node.js version pinned for development
   build:
     runs-on: ubuntu-latest
+    # an IMAP server for the tests of `imapImport`, which accepts any user
+    services:
+      greenmail:
+        image: greenmail/standalone:2.1.17
+        ports:
+          - 3143:3143
     steps:
       - uses: actions/checkout@v4
 
@@ -19,9 +25,13 @@ jobs:
           cache: true
 
       - name: Lint, test, and build
+        env:
+          IMAP_TEST_HOST: 127.0.0.1
         run: |
           pnpm install --frozen-lockfile
           pnpm run lint
+          # GreenMail takes a few seconds to start
+          timeout 60 bash -c 'until (: > /dev/tcp/127.0.0.1/3143) 2> /dev/null; do sleep 1; done'
           pnpm test
           pnpm run build
 
