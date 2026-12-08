@@ -149,15 +149,11 @@ export async function imapImport(
         res.messages.forEach(message => bar.interrupt(`${file}: ${message}`));
         const msgData = await writeStreamCollector;
         const dateRecvTS = res.plData['date-received'] as number | undefined;
-        let dateRecv: Date;
         if (!dateRecvTS) {
           throw new Error('no date-received in plist!'); // we could get 'Date' from message headers als fallback when this happens.
-        } else {
-          // Hint: this is the fix the timestamp to UTC
-          dateRecv = new Date(dateRecvTS * 1000);
-          const tzo = dateRecv.getTimezoneOffset();
-          dateRecv = new Date((dateRecvTS - tzo) * 1000);
         }
+        // seconds since 1970 in UTC, as the Date header of the messages shows
+        const dateRecv = new Date(dateRecvTS * 1000);
         // map emlx flags to imap flags
         const imapFlags: string[] = [];
         for (const flag of res.flags) {
