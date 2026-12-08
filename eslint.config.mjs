@@ -1,6 +1,5 @@
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
-import eslintConfigPrettier from 'eslint-config-prettier';
 import nodePlugin from 'eslint-plugin-n';
 
 export default tseslint.config(
@@ -10,7 +9,6 @@ export default tseslint.config(
   eslint.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,
   nodePlugin.configs['flat/recommended-module'],
-  eslintConfigPrettier,
   {
     languageOptions: {
       ecmaVersion: 2022,
