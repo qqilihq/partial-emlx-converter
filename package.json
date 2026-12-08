@@ -26,7 +26,7 @@
   },
   "repository": {
     "type": "git",
-    "url": "git://github.com/qqilihq/partial-emlx-converter.git"
+    "url": "git+https://github.com/qqilihq/partial-emlx-converter.git"
   },
   "keywords": [
     "eml",
