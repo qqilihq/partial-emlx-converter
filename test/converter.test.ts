@@ -340,7 +340,7 @@ describe('converter', () => {
     });
 
     function runCli(...args: string[]) {
-      return spawnSync(process.execPath, [path.join(import.meta.dirname, 'cli.ts'), ...args], {
+      return spawnSync(process.execPath, [path.join(import.meta.dirname, '../src/cli.ts'), ...args], {
         encoding: 'utf8'
       });
     }
@@ -364,7 +364,7 @@ describe('converter', () => {
     });
 
     it('is 1 when the input is a file', () => {
-      const result = runCli('convert', path.join(import.meta.dirname, 'cli.ts'), outputDir);
+      const result = runCli('convert', import.meta.filename, outputDir);
       expect(result.stderr).toContain('Input directory not found');
       expect(result.status).toBe(1);
     });

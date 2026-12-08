@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs the packed package with npm into an empty project and uses it the
 # way its users do, with the `node` on the PATH: CI runs this on the oldest
-# supported Node.js versions, which the development tools do not support.
+# supported Node.js version, on which the tests cannot run.
 #
 # usage: test/package-smoke.sh <path to the .tgz from `pnpm pack`>
 set -eu

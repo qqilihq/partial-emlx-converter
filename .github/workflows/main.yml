@@ -57,15 +57,15 @@ jobs:
           pnpm exec node --eval 'if (!process.version.startsWith("v${{ matrix.node-version }}.")) throw new Error(`running on ${process.version}`)'
           pnpm test
 
-  # the package as its users get it, on the oldest supported Node.js versions,
-  # which the development tools do not support: installed with npm, and used
+  # the package as its users get it, on the oldest supported Node.js version,
+  # on which the tests cannot run (see above): installed with npm, and used
   # with plain `node`
   package:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        node-version: [20.19.0, 22.12.0]
+        node-version: [22.12.0]
     steps:
       - uses: actions/checkout@v4
 
