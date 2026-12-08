@@ -1,4 +1,8 @@
 {
   "extends": "./tsconfig.json",
-  "include": ["src"]
+  "include": ["src"],
+  "compilerOptions": {
+    // TypeScript 6 no longer infers it when emitting; dist/ mirrors src/
+    "rootDir": "./src"
+  }
 }
