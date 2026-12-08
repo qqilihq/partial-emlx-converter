@@ -197,11 +197,14 @@ const appleContentLengthHeader = 'X-Apple-Content-Length';
  * Process a single .emlx or .partial.emlx file.
  *
  * @param emlxFile Path to the file.
- * @param resultStream The stream to which to write the result.
- * @param ignoreErrors `true` to suppress throwing errors
- * (e.g. when attachment is missing). In this case, the
- * result array will contain a list of errors.
- * @returns List of error messages (when `ignoreErrors` was enabled)
+ * @param resultStream The stream to which to write the result as `.eml`.
+ * @param ignoreErrors `true` to report a missing attachment in `messages`
+ * instead of rejecting.
+ * @param skipDeleted `true` to reject with an error whose message is
+ * `DELETED` when the message is marked as deleted.
+ * @returns `messages`: the errors which `ignoreErrors` suppressed;
+ * `flags`: the message's flags, such as `read` or `flagged`; `plData`: the
+ * property list at the end of the file, empty when it cannot be parsed.
  */
 export async function processEmlx(
   emlxFile: string,
