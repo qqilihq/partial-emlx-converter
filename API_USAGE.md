@@ -46,7 +46,8 @@ const progressReporter: ProgressReporter = {
 const logger: Logger = {
   info: message => console.log(message), // such as a message skipped as deleted, or the cancellation
   warn: message => console.warn(message), // such as an attachment skipped with `ignoreErrors`
-  error: message => console.error(message) // the file at which the conversion failed
+  error: message => console.error(message), // the file at which the conversion failed
+  debug: message => console.debug(message) // why an attachment could not be found
 };
 
 await processEmlxs({ inputDir: '/path/to/input', outputDir: '/path/to/output', progressReporter, logger });

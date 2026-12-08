@@ -1,14 +1,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import util from 'node:util';
 import { parse as parsePlist } from 'plist';
 import { ImapFlow } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
 import { Transform, type TransformCallback, Writable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
-
-const debug = util.debuglog('converter');
 
 // The types of the property list at the end of an `.emlx` file: those of
 // `plist`, but read-only, and with a name for the dictionary.
@@ -56,7 +53,8 @@ export interface ProgressReporter {
 
 /**
  * Receives the messages of `processEmlxs` and `imapImport`, such as the
- * attachments which `ignoreErrors` skipped.
+ * attachments which `ignoreErrors` skipped, and with `debug` why an
+ * attachment could not be found.
  */
 export interface Logger {
   info?(message: string): void;
@@ -148,7 +146,13 @@ export async function processEmlxs(
     const resultPath = path.join(options.outputDir, `${stripExtension(path.basename(file))}.eml`);
     try {
       const writeStream = fs.createWriteStream(resultPath);
-      const res = await processEmlx(path.join(inputDir, file), writeStream, options.ignoreErrors, options.skipDeleted);
+      const res = await processEmlx(
+        path.join(inputDir, file),
+        writeStream,
+        options.ignoreErrors,
+        options.skipDeleted,
+        log
+      );
       res.messages.forEach(message => log?.warn?.(`${file}: ${message}`));
     } catch (e) {
       if (e instanceof DeletedMessageError && e.message == 'DELETED') {
@@ -347,7 +351,8 @@ export async function imapImport(
           path.join(inputDir, file),
           writeStream!,
           options.ignoreErrors,
-          options.skipDeleted
+          options.skipDeleted,
+          log
         );
         res.messages.forEach(message => log?.warn?.(`${file}: ${message}`));
         const msgData = await writeStreamCollector;
@@ -401,6 +406,7 @@ const appleContentLengthHeader = 'X-Apple-Content-Length';
  * instead of rejecting.
  * @param skipDeleted `true` to reject with an error whose message is
  * `DELETED` when the message is marked as deleted.
+ * @param logger Receives with `debug` why an attachment could not be found.
  * @returns `messages`: the errors which `ignoreErrors` suppressed;
  * `flags`: the message's flags, such as `read` or `flagged`; `plData`: the
  * property list at the end of the file, empty when it cannot be parsed.
@@ -409,7 +415,8 @@ export async function processEmlx(
   emlxFile: string,
   resultStream: Writable,
   ignoreErrors = false,
-  skipDeleted = false
+  skipDeleted = false,
+  logger?: Logger
 ): Promise<{ messages: string[]; flags: EmlxFlags[]; plData: PlistObject }> {
   const messages: string[] = [];
   // see here for a an example how to implement the Rewriter:
@@ -425,7 +432,7 @@ export async function processEmlx(
     });
     data.decoder.on('end', () => {
       // console.log(`\n\n${emlxFile} ${JSON.stringify(data.node.parentNode.headers.lines, null, 2)}\n\n`);
-      integrateAttachment(emlxFile, data).catch(err => {
+      integrateAttachment(emlxFile, data, logger).catch(err => {
         // propagate error event
         if (ignoreErrors) {
           // just store in `messages`
@@ -444,7 +451,7 @@ export async function processEmlx(
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-async function integrateAttachment(emlxFile: string, data: any): Promise<void> {
+async function integrateAttachment(emlxFile: string, data: any, logger: Logger | undefined): Promise<void> {
   const attachmentDirectoryPath = path.join(
     path.dirname(emlxFile),
     '..',
@@ -456,7 +463,7 @@ async function integrateAttachment(emlxFile: string, data: any): Promise<void> {
   // (this seems like the most reliable way), but if that does not work,
   // check the `Attachments` directory structure. See:
   // https://github.com/qqilihq/partial-emlx-converter/issues/3
-  const fileNames = [data.node.filename, await getFilenameFromFileSystem(attachmentDirectoryPath)].filter(
+  const fileNames = [data.node.filename, await getFilenameFromFileSystem(attachmentDirectoryPath, logger)].filter(
     (f): f is string => !!f
   );
   let processedAttachment = false;
@@ -498,13 +505,13 @@ async function integrateAttachment(emlxFile: string, data: any): Promise<void> {
  * @param pathToDirectory Path to the attachment directory (e.g. `.../1.2`)
  * @returns The filname, or `null` in case it could not be determined.
  */
-async function getFilenameFromFileSystem(pathToDirectory: string): Promise<string | null> {
+async function getFilenameFromFileSystem(pathToDirectory: string, logger: Logger | undefined): Promise<string | null> {
   try {
     // ignore `.DS_Store`
     const files = (await fs.promises.readdir(pathToDirectory)).filter(file => !file.startsWith('.DS_Store'));
     if (files.length !== 1) {
       const filenames = files.length > 0 ? `(${files.join(', ')})` : '';
-      debug(
+      logger?.debug?.(
         `Couldn’t determine attachment; expected '${pathToDirectory}' ` +
           `to contain one file, but there were: ${files.length} ${filenames}`
       );
@@ -513,7 +520,7 @@ async function getFilenameFromFileSystem(pathToDirectory: string): Promise<strin
       return files[0] ?? null;
     }
   } catch {
-    debug(`Couldn’t read attachments in '${pathToDirectory}'`);
+    logger?.debug?.(`Couldn’t read attachments in '${pathToDirectory}'`);
     return null;
   }
 }

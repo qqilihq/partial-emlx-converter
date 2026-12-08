@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { Command, InvalidArgumentError, Option } from 'commander';
+import util from 'node:util';
 import ProgressBar from 'progress';
 import { imapImport, processEmlxs, type Logger, type ProgressReporter } from './converter.ts';
 
@@ -56,6 +57,8 @@ function processCli(): void {
  * `interrupt` would still call the terminal-only `clearLine` and throw, so
  * messages are written as plain lines there instead.
  */
+const debug = util.debuglog('converter');
+
 function createProgress(): { progressReporter: ProgressReporter; logger: Logger; terminate: () => void } {
   const stream = process.stderr;
   let bar: ProgressBar | undefined;
@@ -75,8 +78,9 @@ function createProgress(): { progressReporter: ProgressReporter; logger: Logger;
         bar?.tick({ file: fileName });
       }
     },
-    // not `debug`, which is for diagnostics
-    logger: { info: write, warn: write, error: write },
+    // the diagnostics only with NODE_DEBUG=converter; '%s', so that a `%` in
+    // a path is written as it is
+    logger: { info: write, warn: write, error: write, debug: message => debug('%s', message) },
     terminate() {
       bar?.terminate();
     }

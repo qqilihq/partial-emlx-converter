@@ -376,6 +376,18 @@ describe('converter', () => {
       ]);
     });
 
+    it('tells the logger with debug why an attachment could not be found', async () => {
+      const debug: string[] = [];
+      await processEmlxs({
+        inputDir,
+        outputDir,
+        ignoreErrors: true,
+        logger: { debug: message => debug.push(message) }
+      });
+      expect(debug).toContain(`Couldn’t read attachments in '${path.join(inputDir, 'Attachments/114893/2.2')}'`);
+      expect(debug).toHaveLength(8);
+    });
+
     it('still takes its arguments one by one', async () => {
       const warn: string[] = [];
       await processEmlxs(inputDir, outputDir, true, false, undefined, { warn: message => warn.push(message) });
@@ -424,8 +436,16 @@ describe('converter', () => {
     });
 
     function runCli(...args: string[]) {
+      return runCliWithEnv({}, ...args);
+    }
+
+    function runCliWithEnv(env: Record<string, string>, ...args: string[]) {
+      // not inherited, so that the output does not depend on how the tests were started
+      const inherited = { ...process.env };
+      delete inherited['NODE_DEBUG'];
       return spawnSync(process.execPath, [path.join(import.meta.dirname, '../src/cli.ts'), ...args], {
-        encoding: 'utf8'
+        encoding: 'utf8',
+        env: { ...inherited, ...env }
       });
     }
 
@@ -439,6 +459,16 @@ describe('converter', () => {
     it('is 0 when the conversion succeeds', () => {
       const result = runCli('convert', '--ignoreErrors', path.join(import.meta.dirname, '__testdata/input'), outputDir);
       expect(result.status).toBe(0);
+    });
+
+    it('writes why an attachment could not be found with NODE_DEBUG=converter, and only then', () => {
+      const input = path.join(import.meta.dirname, '__testdata/input');
+      const message = `: Couldn’t read attachments in '${path.join(input, 'Attachments/114893/2.2')}'`;
+      const withDebug = runCliWithEnv({ NODE_DEBUG: 'converter' }, 'convert', '--ignoreErrors', input, outputDir);
+      expect(
+        withDebug.stderr.split('\n').filter(line => /^CONVERTER \d+: /.test(line) && line.endsWith(message))
+      ).toHaveLength(1);
+      expect(runCli('convert', '--ignoreErrors', input, outputDir).stderr).not.toContain(message);
     });
 
     it('writes the messages once each, as plain lines when stderr is not a terminal', () => {
