@@ -1,9 +1,8 @@
 import fs from 'node:fs';
-import { glob } from 'glob';
 import path from 'node:path';
 import ProgressBar from 'progress';
 import util from 'node:util';
-import plist from 'plist';
+import { parse as parsePlist } from 'plist';
 import { ImapFlow } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
@@ -12,11 +11,9 @@ import { pipeline } from 'node:stream/promises';
 
 const debug = util.debuglog('converter');
 
-// The types of the property list at the end of an `.emlx` file, with the
-// same structure as in `@types/plist`. Declared here rather than imported,
-// so that the published types do not need `@types/plist`, which is only a
-// development dependency.
-export type PlistValue = string | number | boolean | Date | Buffer | PlistObject | readonly PlistValue[];
+// The types of the property list at the end of an `.emlx` file: those of
+// `plist`, but read-only, and with a name for the dictionary.
+export type PlistValue = string | number | boolean | Date | Uint8Array | PlistObject | readonly PlistValue[];
 export interface PlistObject {
   readonly [x: string]: PlistValue;
 }
@@ -29,15 +26,42 @@ class DeletedMessageError extends Error {
 }
 
 async function setupEnv(inputDir: string) {
-  // glob finds nothing in a directory which does not exist, which would
-  // end the conversion as a success without having converted anything
+  // checked first, so that the error names the input directory
   const stats = await fs.promises.stat(inputDir).catch(() => undefined);
   if (!stats?.isDirectory()) {
     throw new Error(`Input directory not found: ${inputDir}`);
   }
-  const files = await glob('**/*.emlx', { cwd: inputDir });
+  const files = await findEmlxFiles(inputDir);
   const bar = createProgressBar(files.length);
   return { files, bar };
+}
+
+/**
+ * The paths of the `.emlx` and `.partial.emlx` files in the directory and
+ * its subdirectories, relative to it and sorted. As the `glob` package did
+ * before, it leaves out names which start with a dot and does not descend into
+ * symbolic links to directories (which could form a loop), but includes
+ * symbolic links to files.
+ */
+async function findEmlxFiles(directory: string): Promise<string[]> {
+  // one list for the whole walk: spreading a subdirectory's files into it,
+  // as push(...files), fails with a RangeError for a few 100,000 of them
+  const files: string[] = [];
+  async function walk(subdirectory: string) {
+    for (const entry of await fs.promises.readdir(path.join(directory, subdirectory), { withFileTypes: true })) {
+      if (entry.name.startsWith('.')) {
+        continue;
+      }
+      const entryPath = path.join(subdirectory, entry.name);
+      if (entry.isDirectory()) {
+        await walk(entryPath);
+      } else if (entry.name.endsWith('.emlx') && (entry.isFile() || entry.isSymbolicLink())) {
+        files.push(entryPath);
+      }
+    }
+  }
+  await walk('');
+  return files.sort();
 }
 
 /**
@@ -394,7 +418,7 @@ export class SkipEmlxTransform extends Transform {
     // we parse & process the trailing plist data from the emlx file
     const plistDict = Buffer.concat(this.plistChunks).toString('utf8');
     try {
-      this.plData = plist.parse(plistDict) as PlistObject;
+      this.plData = parsePlist(plistDict) as PlistObject;
 
       // the flags are documented here: https://docs.fileformat.com/email/emlx/
       const flagsVal = this.plData['flags'] as number;
