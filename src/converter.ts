@@ -1,6 +1,5 @@
 import fs from 'node:fs';
 import { glob } from 'glob';
-import stream from 'node:stream';
 import path from 'node:path';
 import ProgressBar from 'progress';
 import util from 'node:util';
@@ -8,7 +7,8 @@ import plist from 'plist';
 import { ImapFlow } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
-import { Transform, type TransformCallback, pipeline, Writable } from 'node:stream';
+import { Transform, type TransformCallback, Writable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
 
 const debug = util.debuglog('converter');
 
@@ -125,9 +125,9 @@ export async function imapImport(
     for (const file of files) {
       bar.tick({ file });
       try {
-        let writeStream: stream.Writable;
+        let writeStream: Writable;
         const writeStreamCollector = new Promise<Buffer>(resolve => {
-          writeStream = new (class extends stream.Writable {
+          writeStream = new (class extends Writable {
             // _write(chunk: any, encoding: string, callback: (error?: Error | null) => void): void;
             _buf: Buffer[] = [];
             override _write(chunk: Buffer, _encoding: string, callback: (error?: Error | null) => void): void {
@@ -237,14 +237,7 @@ export async function processEmlx(
     });
   });
   const emlxTransform = new SkipEmlxTransform(skipDeleted);
-  await util.promisify(pipeline)(
-    fs.createReadStream(emlxFile),
-    emlxTransform,
-    new Splitter(),
-    rewriter,
-    new Joiner(),
-    resultStream
-  );
+  await pipeline(fs.createReadStream(emlxFile), emlxTransform, new Splitter(), rewriter, new Joiner(), resultStream);
   return { messages: messages, flags: emlxTransform.flags, plData: emlxTransform.plData };
 }
 
