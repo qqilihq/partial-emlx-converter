@@ -240,9 +240,6 @@ importers:
       typescript-eslint:
         specifier: ^8.59.0
         version: 8.59.0(eslint@10.2.1(jiti@2.7.0))(typescript@5.9.3)
-      vite:
-        specifier: ^8.4.1
-        version: 8.4.1(@types/node@22.12.0)(jiti@2.7.0)(yaml@2.9.1)
       vitest:
         specifier: ^5.1.2
         version: 5.1.2(@types/node@22.12.0)(@vitest/coverage-v8@5.1.2)(vite@8.4.1(@types/node@22.12.0)(jiti@2.7.0)(yaml@2.9.1))
