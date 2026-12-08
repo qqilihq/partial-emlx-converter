@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - `processEmlxs` and `imapImport` take an optional `progressReporter`, which receives the progress and can cancel the conversion between two files, and an optional `logger`, which receives the messages; the CLI's progress bar is built on them. `processEmlxs` also takes its arguments as one options object. See [API_USAGE.md](API_USAGE.md)
+- `testImapConnection` checks IMAP settings before an import: it connects, logs in and opens the mailbox, and rejects with a message saying what to check
 
 ### Changed
 

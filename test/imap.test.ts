@@ -5,7 +5,7 @@ import os from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { Writable } from 'node:stream';
 import { ImapFlow, type FetchMessageObject } from 'imapflow';
-import { processEmlx } from '../src/converter.ts';
+import { processEmlx, testImapConnection } from '../src/converter.ts';
 
 // an IMAP server which accepts any user and password, such as GreenMail
 // (see readme.md); without one, these tests are skipped
@@ -136,4 +136,51 @@ describe.skipIf(!host)('imapImport against an IMAP server', () => {
     const result = await processEmlx(path.join(inputDir, 'Messages', file), collector, true);
     return { ...result, source: Buffer.concat(chunks) };
   }
+});
+
+describe.skipIf(!host)('testImapConnection against an IMAP server', () => {
+  const options = { host: host!, port, user: 'partial-emlx-converter', pass: 'pass', mailbox: 'INBOX', tls: false };
+
+  it('says when the certificate is not trusted', async () => {
+    // GreenMail offers STARTTLS, which imapflow takes even without TLS
+    await expect(testImapConnection(options)).rejects.toThrow(
+      `TLS/SSL error connecting to ${host}:${port}: self-signed certificate`
+    );
+  });
+
+  it('says when the port does not expect TLS', async () => {
+    await expect(testImapConnection({ ...options, tls: true })).rejects.toThrow(
+      `TLS/SSL error connecting to ${host}:${port}: wrong version number.`
+    );
+  });
+
+  describe('with the certificate accepted', () => {
+    let saved: string | undefined;
+
+    beforeAll(() => {
+      saved = process.env['NODE_TLS_REJECT_UNAUTHORIZED'];
+      process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = '0';
+    });
+
+    afterAll(() => {
+      if (saved === undefined) {
+        delete process.env['NODE_TLS_REJECT_UNAUTHORIZED'];
+      } else {
+        process.env['NODE_TLS_REJECT_UNAUTHORIZED'] = saved;
+      }
+    });
+
+    it('resolves when it can open the mailbox', async () => {
+      await expect(testImapConnection(options)).resolves.toEqual({
+        success: true,
+        message: `Successfully connected to ${host} and accessed mailbox "INBOX".`
+      });
+    });
+
+    it('says when the mailbox does not exist', async () => {
+      await expect(testImapConnection({ ...options, mailbox: 'does-not-exist' })).rejects.toThrow(
+        'Mailbox "does-not-exist" does not exist on the server. Please check the mailbox name.'
+      );
+    });
+  });
 });

@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import path from 'node:path';
-import { EmlxFlagNames, processEmlx, processEmlxs, SkipEmlxTransform } from '../src/converter.ts';
+import { EmlxFlagNames, processEmlx, processEmlxs, SkipEmlxTransform, testImapConnection } from '../src/converter.ts';
 import fs from 'node:fs';
 import os from 'node:os';
 import { Readable, Writable } from 'node:stream';
@@ -421,6 +421,24 @@ describe('converter', () => {
     it('skips names starting with a dot, and does not follow links to directories', async () => {
       await processEmlxs(inputDir, outputDir);
       expect(fs.readdirSync(outputDir)).toEqual(['1.eml']);
+    });
+  });
+
+  describe('testImapConnection without a server', () => {
+    const options = { host: '127.0.0.1', port: 993, user: 'user', pass: 'pass', mailbox: 'INBOX', tls: false };
+
+    it('says when the connection is refused', async () => {
+      // nothing listens on port 9 (discard)
+      await expect(testImapConnection({ ...options, port: 9 })).rejects.toThrow(
+        'Connection refused to 127.0.0.1:9. Please check the server address and port number.'
+      );
+    });
+
+    it('says when the host name does not resolve', async () => {
+      // .invalid never resolves (RFC 6761)
+      await expect(testImapConnection({ ...options, host: 'imap.invalid' })).rejects.toThrow(
+        'Cannot resolve hostname "imap.invalid". Please check the IMAP server address.'
+      );
     });
   });
 

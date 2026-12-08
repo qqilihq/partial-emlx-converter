@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse as parsePlist } from 'plist';
-import { ImapFlow } from 'imapflow';
+import { ImapFlow, type ImapFlowError } from 'imapflow';
 
 import { Splitter, Joiner, Rewriter } from '@zone-eu/mailsplit';
 import { Transform, type TransformCallback, Writable } from 'node:stream';
@@ -170,8 +170,9 @@ export async function processEmlxs(
 }
 
 /**
- * Test IMAP connection and settings.
- * Returns a promise that resolves with a success message or rejects with a user-friendly error.
+ * Checks the IMAP settings: connects, logs in and opens the mailbox. Resolves
+ * with a message saying so, or rejects with one saying what to check, with
+ * imapflow's error as `cause`.
  */
 export async function testImapConnection(options: {
   host: string;
@@ -181,118 +182,78 @@ export async function testImapConnection(options: {
   mailbox: string;
   tls: boolean;
 }): Promise<{ success: true; message: string }> {
-  let conn: ImapFlow | null = null;
-
+  const conn = new ImapFlow({
+    host: options.host,
+    port: options.port,
+    auth: {
+      user: options.user,
+      pass: options.pass
+    },
+    secure: options.tls,
+    logger: false
+  });
   try {
-    // Create connection
-    conn = new ImapFlow({
-      host: options.host,
-      port: options.port,
-      auth: {
-        user: options.user,
-        pass: options.pass
-      },
-      secure: options.tls,
-      logger: false
-    });
-
-    // Attempt to connect
     try {
       await conn.connect();
     } catch (error) {
-      // Connection errors - distinguish between different types
-      if (error instanceof Error) {
-        const errMsg = error.message.toLowerCase();
-
-        // DNS/hostname errors
-        if (errMsg.includes('getaddrinfo') || errMsg.includes('enotfound')) {
-          throw new Error(`Cannot resolve hostname "${options.host}". Please check the IMAP server address.`, {
-            cause: error
-          });
-        }
-
-        // Connection refused (wrong port or server not running)
-        if (errMsg.includes('econnrefused')) {
-          throw new Error(
-            `Connection refused to ${options.host}:${options.port}. Please check the server address and port number.`,
-            { cause: error }
-          );
-        }
-
-        // Timeout errors
-        if (errMsg.includes('timeout') || errMsg.includes('etimedout')) {
-          throw new Error(
-            `Connection timeout to ${options.host}:${options.port}. The server may be unreachable or behind a firewall.`,
-            { cause: error }
-          );
-        }
-
-        // TLS/SSL errors
-        if (errMsg.includes('tls') || errMsg.includes('ssl') || errMsg.includes('certificate')) {
-          throw new Error(
-            `TLS/SSL error connecting to ${options.host}. Try ${options.tls ? 'disabling' : 'enabling'} TLS.`,
-            { cause: error }
-          );
-        }
-
-        // Authentication errors
-        if (errMsg.includes('authentication') || errMsg.includes('login') || errMsg.includes('authenticationfailed')) {
-          throw new Error(`Authentication failed. Please check your username and password.`, { cause: error });
-        }
-
-        // Generic connection error
-        throw new Error(`Connection failed: ${error.message}`, { cause: error });
-      }
-      throw error;
+      throw new Error(describeConnectionError(error as ImapFlowError, options), { cause: error });
     }
-
-    // Test mailbox access
     try {
       await conn.mailboxOpen(options.mailbox);
     } catch (error) {
-      if (error instanceof Error) {
-        const errMsg = error.message.toLowerCase();
-
-        // Mailbox doesn't exist
-        if (errMsg.includes('nonexistent') || errMsg.includes('does not exist') || errMsg.includes('trycreate')) {
-          throw new Error(`Mailbox "${options.mailbox}" does not exist on the server. Please check the mailbox name.`, {
-            cause: error
-          });
-        }
-
-        // Permission denied
-        if (errMsg.includes('permission') || errMsg.includes('access denied')) {
-          throw new Error(`Access denied to mailbox "${options.mailbox}". Please check your permissions.`, {
-            cause: error
-          });
-        }
-
-        // Generic mailbox error
-        throw new Error(`Cannot access mailbox "${options.mailbox}": ${error.message}`, { cause: error });
-      }
-      throw error;
+      throw new Error(describeMailboxError(error as ImapFlowError, options.mailbox), { cause: error });
     }
-
-    // Success - close connection
-    await conn.logout();
-
     return {
       success: true,
       message: `Successfully connected to ${options.host} and accessed mailbox "${options.mailbox}".`
     };
-  } catch (error) {
-    // Make sure to close connection on error
-    if (conn) {
-      try {
-        await conn.logout();
-      } catch {
-        // Ignore logout errors
-      }
-    }
-
-    // Re-throw the error
-    throw error;
+  } finally {
+    // also after a failed connection, which leaves nothing to log out of
+    await conn.logout().catch(() => undefined);
   }
+}
+
+// By imapflow's properties, rather than its messages, which do not say
+// what happened: a missing mailbox is "Command failed".
+function describeConnectionError(error: ImapFlowError, options: { host: string; port: number; tls: boolean }): string {
+  const address = `${options.host}:${options.port}`;
+  if (error.code === 'ENOTFOUND' || error.code === 'EAI_AGAIN') {
+    return `Cannot resolve hostname "${options.host}". Please check the IMAP server address.`;
+  }
+  if (error.code === 'ECONNREFUSED') {
+    return `Connection refused to ${address}. Please check the server address and port number.`;
+  }
+  if (
+    error.code === 'ETIMEDOUT' ||
+    error.code === 'CONNECT_TIMEOUT' ||
+    error.code === 'GREETING_TIMEOUT' ||
+    error.code === 'UPGRADE_TIMEOUT' ||
+    error.code === 'ETIMEOUT'
+  ) {
+    // without TLS, a port which expects it waits for a handshake
+    const tlsHint = options.tls ? '' : ' If the port expects TLS, please enable it.';
+    return `Connection timeout to ${address}. The server may be unreachable or behind a firewall.${tlsHint}`;
+  }
+  // with TLS, a port which does not expect it fails the handshake with an
+  // OpenSSL error, such as ERR_SSL_WRONG_VERSION_NUMBER
+  if (error.tlsFailed || error.code?.startsWith('ERR_SSL_')) {
+    // without TLS, imapflow still upgrades with STARTTLS when the server offers it
+    return `TLS/SSL error connecting to ${address}: ${error.reason ?? error.message}. Please check the TLS setting and the port, and that the server's certificate is trusted.`;
+  }
+  if (error.authenticationFailed) {
+    return 'Authentication failed. Please check your username and password.';
+  }
+  return `Connection failed: ${error.message}`;
+}
+
+function describeMailboxError(error: ImapFlowError, mailbox: string): string {
+  if (error.mailboxMissing) {
+    return `Mailbox "${mailbox}" does not exist on the server. Please check the mailbox name.`;
+  }
+  if (error.serverResponseCode === 'NOPERM') {
+    return `Access denied to mailbox "${mailbox}". Please check your permissions.`;
+  }
+  return `Cannot access mailbox "${mailbox}": ${error.responseText ?? error.message}`;
 }
 
 export async function imapImport(
