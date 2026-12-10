@@ -1,6 +1,8 @@
 #!/usr/bin/env node
 import { Command, InvalidArgumentError, Option } from 'commander';
-import { imapImport, processEmlxs } from './converter.ts';
+import util from 'node:util';
+import ProgressBar from 'progress';
+import { imapImport, processEmlxs, type Logger, type ProgressReporter } from './converter.ts';
 
 function processCli(): void {
   const program = new Command();
@@ -14,7 +16,11 @@ function processCli(): void {
     .argument('<input_directory>', 'input folder to read .emlx-files from')
     .argument('<output_directory>', 'output folder for .eml-files')
     .action((inputDir: string, outputDir: string, options: { ignoreErrors?: boolean; skipDeleted?: boolean }) => {
-      processEmlxs(inputDir, outputDir, options.ignoreErrors, options.skipDeleted).catch(fail);
+      const { progressReporter, logger, terminate } = createProgress();
+      processEmlxs({ inputDir, outputDir, ...options, progressReporter, logger }).catch(error => {
+        terminate();
+        fail(error);
+      });
     });
 
   program
@@ -34,10 +40,51 @@ function processCli(): void {
     .option('--ignoreErrors', "Don't abort conversion on error (see the log output for details in this case)")
     .argument('<input_directory>', 'input folder to read .emlx-files from')
     .action((input: string, options) => {
-      imapImport(input, options).catch(fail);
+      const { progressReporter, logger, terminate } = createProgress();
+      imapImport(input, { ...options, progressReporter, logger }).catch(error => {
+        terminate();
+        fail(error);
+      });
     });
 
   program.parse(process.argv);
+}
+
+/**
+ * A progress bar on stderr, created when the conversion starts, and a logger
+ * which writes the messages above it. When stderr is not a terminal
+ * (redirected to a file or a pipe), `progress` draws nothing, but its
+ * `interrupt` would still call the terminal-only `clearLine` and throw, so
+ * messages are written as plain lines there instead.
+ */
+const debug = util.debuglog('converter');
+
+function createProgress(): { progressReporter: ProgressReporter; logger: Logger; terminate: () => void } {
+  const stream = process.stderr;
+  let bar: ProgressBar | undefined;
+  function write(message: string) {
+    if (bar && stream.isTTY) {
+      bar.interrupt(message);
+    } else {
+      stream.write(`${message}\n`);
+    }
+  }
+  return {
+    progressReporter: {
+      onStart(total) {
+        bar = new ProgressBar('Converting [:bar] :percent :etas :file', { total, width: 40, stream });
+      },
+      onProgress(_current, _total, fileName) {
+        bar?.tick({ file: fileName });
+      }
+    },
+    // the diagnostics only with NODE_DEBUG=converter; '%s', so that a `%` in
+    // a path is written as it is
+    logger: { info: write, warn: write, error: write, debug: message => debug('%s', message) },
+    terminate() {
+      bar?.terminate();
+    }
+  };
 }
 
 /**
